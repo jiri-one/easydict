@@ -16,6 +16,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appSubtitle => 'Completely open translator';
 
   @override
+  String get minimizeWindow => 'Minimize window';
+
+  @override
+  String get maximizeWindow => 'Maximize window';
+
+  @override
+  String get restoreWindow => 'Restore window';
+
+  @override
+  String get closeWindow => 'Close window';
+
+  @override
   String get searchHint => 'Type a word…';
 
   @override

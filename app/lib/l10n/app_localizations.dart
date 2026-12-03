@@ -110,6 +110,30 @@ abstract class AppLocalizations {
   /// **'Completely open translator'**
   String get appSubtitle;
 
+  /// No description provided for @minimizeWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimize window'**
+  String get minimizeWindow;
+
+  /// No description provided for @maximizeWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximize window'**
+  String get maximizeWindow;
+
+  /// No description provided for @restoreWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore window'**
+  String get restoreWindow;
+
+  /// No description provided for @closeWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Close window'**
+  String get closeWindow;
+
   /// No description provided for @searchHint.
   ///
   /// In en, this message translates to:

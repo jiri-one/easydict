@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
 import 'settings.dart';
@@ -9,6 +10,11 @@ import 'settings.dart';
 /// same for the address /app?q=WORD.
 Future<void> main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.linux ||
+          defaultTargetPlatform == TargetPlatform.windows)) {
+    await windowManager.ensureInitialized();
+  }
   LicenseRegistry.addLicense(_licenses);
   final query = kIsWeb
       ? Uri.base.queryParameters['q'] ?? ''

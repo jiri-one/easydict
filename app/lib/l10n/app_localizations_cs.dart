@@ -16,6 +16,18 @@ class AppLocalizationsCs extends AppLocalizations {
   String get appSubtitle => 'Zcela otevřený překladač';
 
   @override
+  String get minimizeWindow => 'Minimalizovat okno';
+
+  @override
+  String get maximizeWindow => 'Maximalizovat okno';
+
+  @override
+  String get restoreWindow => 'Obnovit velikost okna';
+
+  @override
+  String get closeWindow => 'Zavřít okno';
+
+  @override
   String get searchHint => 'Napište slovo…';
 
   @override

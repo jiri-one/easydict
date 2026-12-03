@@ -5,6 +5,7 @@ import 'data/open_dictionary.dart';
 import 'l10n/app_localizations.dart';
 import 'settings.dart';
 import 'ui/home_page.dart';
+import 'ui/linux_window_frame.dart';
 import 'ui/logo.dart';
 
 /// The EasyDict blue of the logo.
@@ -99,6 +100,9 @@ class EasyDictApp extends StatelessWidget {
       locale: settings.locale,
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      builder: isLinuxDesktop
+          ? (context, child) => LinuxWindowFrame(child: child!)
+          : null,
       home: _DictionaryLoader(settings: settings, initialQuery: initialQuery),
     ),
   );

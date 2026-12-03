@@ -12,6 +12,7 @@ import '../search_controller.dart';
 import '../settings.dart';
 import 'about_page.dart';
 import 'help_page.dart';
+import 'linux_window_frame.dart';
 import 'logo.dart';
 import 'results_view.dart';
 import 'settings_page.dart';
@@ -150,6 +151,23 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final menu = PopupMenuButton<VoidCallback>(
+      onSelected: (action) => action(),
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          value: () => _open(SettingsPage(settings: widget.settings)),
+          child: Text(l10n.settings),
+        ),
+        PopupMenuItem(
+          value: () => _open(const HelpPage()),
+          child: Text(l10n.help),
+        ),
+        PopupMenuItem(
+          value: () => _open(AboutPage(dictionary: widget.dictionary)),
+          child: Text(l10n.about),
+        ),
+      ],
+    );
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): _clear,
@@ -159,44 +177,31 @@ class _HomePageState extends State<HomePage> {
             _focus.requestFocus,
       },
       child: Scaffold(
-        appBar: AppBar(
-          // The bar does not grow with the text, and two lines of large text
-          // would be cut off.
-          title: ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: kToolbarHeight),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l10n.appTitle),
-                  Text(l10n.appSubtitle, style: theme.textTheme.bodyMedium),
-                ],
+        appBar: isLinuxDesktop
+            ? null
+            : AppBar(
+                // The bar does not grow with the text, and two lines of large text
+                // would be cut off.
+                title: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: kToolbarHeight),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.appTitle),
+                        Text(
+                          l10n.appSubtitle,
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                actions: [menu],
               ),
-            ),
-          ),
-          actions: [
-            PopupMenuButton<VoidCallback>(
-              onSelected: (action) => action(),
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: () => _open(SettingsPage(settings: widget.settings)),
-                  child: Text(l10n.settings),
-                ),
-                PopupMenuItem(
-                  value: () => _open(const HelpPage()),
-                  child: Text(l10n.help),
-                ),
-                PopupMenuItem(
-                  value: () => _open(AboutPage(dictionary: widget.dictionary)),
-                  child: Text(l10n.about),
-                ),
-              ],
-            ),
-          ],
-        ),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -225,6 +230,7 @@ class _HomePageState extends State<HomePage> {
                             onPressed: () =>
                                 _search.language = _search.language.other,
                           ),
+                          if (isLinuxDesktop) menu,
                         ],
                       ),
                     ),

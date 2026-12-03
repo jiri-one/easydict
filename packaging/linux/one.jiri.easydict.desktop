@@ -9,6 +9,7 @@ Icon=one.jiri.easydict
 Exec=easydict
 Terminal=false
 StartupNotify=true
+StartupWMClass=one.jiri.easydict
 Categories=Office;Dictionary;
 Keywords=dictionary;translate;translator;translation;English;Czech;
 Keywords[cs]=slovník;překlad;překladač;angličtina;čeština;
