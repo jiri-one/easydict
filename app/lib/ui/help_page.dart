@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/notes.dart';
+import '../desktop_font.dart';
 import '../l10n/app_localizations.dart';
 import 'linux_window_frame.dart';
 
@@ -25,14 +26,16 @@ class HelpPage extends StatelessWidget {
       ),
     );
     return Scaffold(
-      appBar: pageHeader(l10n.help),
+      appBar: pageHeader(context, l10n.help),
       body: SafeArea(
         child: ListView(
+          primary: isLinuxDesktop ? true : null,
           padding: const EdgeInsets.all(16),
           children: [
             section(l10n.speak, l10n.helpSpeech),
             section(l10n.helpModesTitle, l10n.helpModes),
             section(l10n.helpFormsTitle, l10n.helpForms),
+            if (isLinuxDesktop) section(l10n.shortcuts, l10n.helpShortcuts),
             section(
               l10n.helpTipsTitle,
               [

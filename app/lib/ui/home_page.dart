@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../data/dictionary.dart';
 import '../data/failover_dictionary.dart';
 import '../data/speech.dart';
+import '../desktop_font.dart';
 import '../l10n/app_localizations.dart';
 import '../search_controller.dart';
 import '../settings.dart';
@@ -45,6 +46,8 @@ class _HomePageState extends State<HomePage> {
 
   final _text = TextEditingController();
   final _focus = FocusNode();
+  final _resultsFocus = FocusNode(skipTraversal: true, canRequestFocus: false);
+  final _menu = GlobalKey<PopupMenuButtonState<VoidCallback>>();
   late final DictionarySearch _search;
   late final Listenable _changes;
   late final AppLifecycleListener _lifecycle;
@@ -105,6 +108,7 @@ class _HomePageState extends State<HomePage> {
     _search.dispose();
     _text.dispose();
     _focus.dispose();
+    _resultsFocus.dispose();
     super.dispose();
   }
 
@@ -147,23 +151,27 @@ class _HomePageState extends State<HomePage> {
       Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (context) => page));
 
+  void _focusResults() {
+    final first = _resultsFocus.traversalDescendants.firstOrNull;
+    if (first != null) {
+      FocusTraversalPolicy.defaultTraversalRequestFocusCallback(first);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    void openSettings() => _open(SettingsPage(settings: widget.settings));
+    void openHelp() => _open(const HelpPage());
     final menu = PopupMenuButton<VoidCallback>(
+      key: _menu,
       padding: isLinuxDesktop ? EdgeInsets.zero : const EdgeInsets.all(8),
       style: isLinuxDesktop ? linuxHeaderButtonStyle(context) : null,
       onSelected: (action) => action(),
       itemBuilder: (context) => [
-        PopupMenuItem(
-          value: () => _open(SettingsPage(settings: widget.settings)),
-          child: Text(l10n.settings),
-        ),
-        PopupMenuItem(
-          value: () => _open(const HelpPage()),
-          child: Text(l10n.help),
-        ),
+        PopupMenuItem(value: openSettings, child: Text(l10n.settings)),
+        PopupMenuItem(value: openHelp, child: Text(l10n.help)),
         PopupMenuItem(
           value: () => _open(AboutPage(dictionary: widget.dictionary)),
           child: Text(l10n.about),
@@ -177,99 +185,134 @@ class _HomePageState extends State<HomePage> {
             _focus.requestFocus,
         const SingleActivator(LogicalKeyboardKey.keyL, control: true):
             _focus.requestFocus,
+        if (isLinuxDesktop) ...{
+          const SingleActivator(LogicalKeyboardKey.f10): () =>
+              _menu.currentState?.showButtonMenu(),
+          const SingleActivator(LogicalKeyboardKey.comma, control: true):
+              openSettings,
+          const SingleActivator(LogicalKeyboardKey.f1): openHelp,
+          for (final shift in [false, true])
+            SingleActivator(
+              LogicalKeyboardKey.question,
+              control: true,
+              shift: shift,
+            ): openHelp,
+          const SingleActivator(
+            LogicalKeyboardKey.slash,
+            control: true,
+            shift: true,
+          ): openHelp,
+          const SingleActivator(LogicalKeyboardKey.digit1, alt: true): () =>
+              _search.mode = SearchMode.startsWith,
+          const SingleActivator(LogicalKeyboardKey.digit2, alt: true): () =>
+              _search.mode = SearchMode.wholeWord,
+          const SingleActivator(LogicalKeyboardKey.digit3, alt: true): () =>
+              _search.mode = SearchMode.fulltext,
+          const SingleActivator(LogicalKeyboardKey.keyL, alt: true): () =>
+              _search.language = _search.language.other,
+        },
       },
       child: Scaffold(
         appBar: isLinuxDesktop
-            ? PreferredSize(
-                preferredSize: const Size.fromHeight(LinuxHeaderBar.height),
-                child: ListenableBuilder(
-                  listenable: _search,
-                  builder: (context, _) => LinuxHeaderBar(
-                    content: _modePicker(inHeader: true),
-                    actions: [
-                      _languageButton(compact: true),
-                      SizedBox(width: 36, child: menu),
-                    ],
-                  ),
-                ),
-              )
+            ? null
             : AppBar(
-                // The bar does not grow with the text, and two lines of large text
-                // would be cut off.
-                title: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: kToolbarHeight),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(l10n.appTitle),
-                        Text(
-                          l10n.appSubtitle,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                      ],
+                toolbarHeight: max(
+                  kToolbarHeight,
+                  MediaQuery.textScalerOf(context).scale(kToolbarHeight),
+                ),
+                title: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.appTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
+                    Text(
+                      l10n.appSubtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
                 ),
                 actions: [menu],
               ),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: ListenableBuilder(
-                listenable: _changes,
-                builder: (context, _) => Column(
-                  children: [
-                    if (widget.dictionary
-                        case final FailoverDictionary dictionary)
-                      _CopyBanner(
-                        dictionary: dictionary,
-                        onRetry: () {
-                          dictionary.retryCopy();
-                          _search.retry();
-                        },
+        body: isLinuxDesktop
+            ? Column(
+                children: [
+                  ListenableBuilder(
+                    listenable: _search,
+                    builder: (context, _) => LinuxHeaderBar(
+                      content: _modePicker(inHeader: true),
+                      minimumContentWidth: _SearchModePicker.minimumWidth(
+                        context,
+                        searchModeLabels(l10n)[_search.mode]!,
                       ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                      child: Row(
-                        children: [
-                          Expanded(child: _searchField(l10n)),
-                          if (!isLinuxDesktop) ...[
-                            const SizedBox(width: 8),
-                            _languageButton(),
-                          ],
-                        ],
-                      ),
+                      actions: [
+                        _languageButton(compact: true),
+                        SizedBox(width: 36, child: menu),
+                      ],
                     ),
-                    if (!isLinuxDesktop)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: _modePicker(),
-                        ),
-                      ),
-                    SizedBox(
-                      height: 2,
-                      width: double.infinity,
-                      child: _search.searching
-                          ? ColoredBox(color: theme.colorScheme.onSurface)
-                          : null,
-                    ),
-                    Expanded(child: _body(l10n)),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+                  ),
+                  Expanded(child: _content(l10n)),
+                ],
+              )
+            : _content(l10n),
       ),
     );
   }
+
+  Widget _content(AppLocalizations l10n) => SafeArea(
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: ListenableBuilder(
+          listenable: _changes,
+          builder: (context, _) => Column(
+            children: [
+              if (widget.dictionary case final FailoverDictionary dictionary)
+                _CopyBanner(
+                  dictionary: dictionary,
+                  onRetry: () {
+                    dictionary.retryCopy();
+                    _search.retry();
+                  },
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                child: Row(
+                  children: [
+                    Expanded(child: _searchField(l10n)),
+                    if (!isLinuxDesktop) ...[
+                      const SizedBox(width: 8),
+                      _languageButton(),
+                    ],
+                  ],
+                ),
+              ),
+              if (!isLinuxDesktop)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                  child: SizedBox(width: double.infinity, child: _modePicker()),
+                ),
+              SizedBox(
+                height: 2,
+                width: double.infinity,
+                child: _search.searching
+                    ? ColoredBox(color: Theme.of(context).colorScheme.onSurface)
+                    : null,
+              ),
+              Expanded(
+                child: Focus(focusNode: _resultsFocus, child: _body(l10n)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 
   Widget _languageButton({bool compact = false}) => _LanguageButton(
     language: _search.language,
@@ -283,31 +326,42 @@ class _HomePageState extends State<HomePage> {
     onChanged: (mode) => _search.mode = mode,
   );
 
-  Widget _searchField(AppLocalizations l10n) => TextField(
-    controller: _text,
-    focusNode: _focus,
-    autofocus: _isDesktop,
-    textInputAction: TextInputAction.search,
-    onChanged: (text) => _search.query = text,
-    decoration: InputDecoration(
-      hintText: l10n.searchHint,
-      prefixIcon: const Icon(Icons.search),
-      suffixIcon: ListenableBuilder(
-        listenable: _text,
-        builder: (context, _) => _text.text.isEmpty
-            ? const SizedBox.shrink()
-            : IconButton(
-                tooltip: l10n.clear,
-                icon: const Icon(Icons.clear),
-                onPressed: _clear,
-              ),
+  Widget _searchField(AppLocalizations l10n) {
+    final field = TextField(
+      controller: _text,
+      focusNode: _focus,
+      autofocus: _isDesktop,
+      textInputAction: TextInputAction.search,
+      onChanged: (text) => _search.query = text,
+      decoration: InputDecoration(
+        hintText: l10n.searchHint,
+        prefixIcon: const Icon(Icons.search),
+        suffixIcon: ListenableBuilder(
+          listenable: _text,
+          builder: (context, _) => _text.text.isEmpty
+              ? const SizedBox.shrink()
+              : IconButton(
+                  tooltip: l10n.clear,
+                  icon: const Icon(Icons.clear),
+                  onPressed: _clear,
+                ),
+        ),
+        border: const OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(28)),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       ),
-      border: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(28)),
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-    ),
-  );
+    );
+    return isLinuxDesktop
+        ? CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.arrowDown):
+                  _focusResults,
+            },
+            child: field,
+          )
+        : field;
+  }
 
   Widget _body(AppLocalizations l10n) {
     if (_search.error != null) {
@@ -385,6 +439,22 @@ class _SearchModePicker extends StatelessWidget {
   final bool inHeader;
   final ValueChanged<SearchMode> onChanged;
 
+  static const _arrowSize = 18.0;
+
+  static double minimumWidth(BuildContext context, String label) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: Theme.of(context).textTheme.bodyMedium,
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = (painter.minIntrinsicWidth + _arrowSize).ceilToDouble();
+    painter.dispose();
+    return width;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -401,29 +471,20 @@ class _SearchModePicker extends StatelessWidget {
           : null,
       segments: [
         for (final entry in labels.entries)
-          ButtonSegment(
-            value: entry.key,
-            label: Text(
-              entry.value,
-              maxLines: inHeader ? 1 : null,
-              overflow: inHeader ? TextOverflow.ellipsis : null,
-            ),
-          ),
+          ButtonSegment(value: entry.key, label: Text(entry.value)),
       ],
       selected: {mode},
       onSelectionChanged: (modes) => onChanged(modes.single),
     );
     if (!inHeader) return segments;
     final scaler = MediaQuery.textScalerOf(context);
-    final textFitsHeight = scaler.scale(14) <= 28;
     final theme = Theme.of(context);
     final highlight = theme.colorScheme.onSurface.withValues(alpha: 0.12);
     return LayoutBuilder(
       builder: (context, box) {
-        final showLabel = textFitsHeight && box.maxWidth >= 48;
         return Align(
           alignment: AlignmentDirectional.centerStart,
-          child: textFitsHeight && box.maxWidth >= scaler.scale(330)
+          child: box.maxWidth >= scaler.scale(330)
               ? segments
               : Theme(
                   data: theme.copyWith(
@@ -443,27 +504,17 @@ class _SearchModePicker extends StatelessWidget {
                           child: Text(entry.value),
                         ),
                     ],
-                    child: SizedBox(
-                      height: 36,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (showLabel)
-                            Flexible(
-                              child: Text(
-                                labels[mode]!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          SizedBox(
-                            width: min(18, box.maxWidth),
-                            child: Icon(
-                              showLabel ? Icons.arrow_drop_down : Icons.tune,
-                              size: 18,
-                            ),
-                          ),
-                        ],
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 36),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(child: Text(labels[mode]!)),
+                            const Icon(Icons.arrow_drop_down, size: _arrowSize),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -539,81 +590,55 @@ class _FrontPage extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     const padding = 16.0;
-    const gap = 24.0;
     return LayoutBuilder(
       builder: (context, box) {
-        // a page taller than a phone's has room for larger texts too
-        final text = theme.textTheme.apply(
-          fontSizeFactor: (box.maxHeight / 600).clamp(1.0, 1.5),
-        );
         final width = max(0.0, box.maxWidth - 2 * padding);
-        return Padding(
+        final logoSize = min(width * 0.8, box.maxHeight * 0.36);
+        return SingleChildScrollView(
           padding: const EdgeInsets.all(padding),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Smaller than 64, as with the keyboard up, the logo would only
-              // crowd the texts.
-              Flexible(
-                child: LayoutBuilder(
-                  builder: (context, room) {
-                    final size = min(room.maxHeight - gap, width * 0.8);
-                    return size < 64
-                        ? const SizedBox.shrink()
-                        : Padding(
-                            padding: const EdgeInsets.only(bottom: gap),
-                            child: Logo(size: size),
-                          );
-                  },
-                ),
-              ),
-              // Shrunk only where even the texts alone do not fit: they keep
-              // the system text size.
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: max(0, box.maxHeight - 2 * padding),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: SizedBox(
-                    width: width,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          l10n.welcomeTitle,
-                          textAlign: TextAlign.center,
-                          style: text.headlineMedium,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          l10n.welcomeHint,
-                          textAlign: TextAlign.center,
-                          style: text.titleMedium,
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          l10n.slogan,
-                          textAlign: TextAlign.center,
-                          style: text.bodyLarge?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        // unknown until the copy of the dictionary is here
-                        if (entryCount > 0) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            l10n.entryCount(entryCount),
-                            textAlign: TextAlign.center,
-                            style: text.bodyMedium,
-                          ),
-                        ],
-                      ],
-                    ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: max(0, box.maxHeight - 2 * padding),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (logoSize >= 64) ...[
+                  Logo(size: logoSize),
+                  const SizedBox(height: 24),
+                ],
+                Focus(
+                  canRequestFocus: isLinuxDesktop,
+                  child: Text(
+                    l10n.welcomeTitle,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineMedium,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 8),
+                Text(
+                  l10n.welcomeHint,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  l10n.slogan,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                if (entryCount > 0) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.entryCount(entryCount),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ],
+              ],
+            ),
           ),
         );
       },

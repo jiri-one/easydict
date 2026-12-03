@@ -413,8 +413,20 @@ abstract class AppLocalizations {
   /// No description provided for @helpTips.
   ///
   /// In en, this message translates to:
-  /// **'Tap a translation to look it up in the other language or to copy it. The flag next to the search field switches the language.'**
+  /// **'Tap a translation to look it up in the other language or to copy it. The flag switches the search language.'**
   String get helpTips;
+
+  /// No description provided for @shortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard shortcuts'**
+  String get shortcuts;
+
+  /// No description provided for @helpShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Ctrl+F or Ctrl+L · Focus the search field\n↓ from the search field · Go to the results\nTab or Shift+Tab · Move between controls\nEnter · Activate the focused control\nAlt+1, 2 or 3 · Change the search mode\nAlt+L · Switch the search language\nF10 · Open the menu\nCtrl+, · Open settings\nF1 or Ctrl+? · Open help\nEsc · Clear the search or go back\nAlt+← · Go back\nCtrl+W · Go back or close the window\nCtrl+Q · Close the window'**
+  String get helpShortcuts;
 
   /// No description provided for @helpTipsOffline.
   ///

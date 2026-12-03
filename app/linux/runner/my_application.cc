@@ -11,6 +11,73 @@ struct _MyApplication {
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
+static FlValue* read_desktop_font() {
+  GtkSettings* settings = gtk_settings_get_default();
+  g_autofree gchar* name = nullptr;
+  g_object_get(settings, "gtk-font-name", &name, nullptr);
+  g_autoptr(FlValue) value = fl_value_new_map();
+  if (name == nullptr) return g_steal_pointer(&value);
+
+  g_autoptr(PangoFontDescription) font =
+      pango_font_description_from_string(name);
+  const gchar* family = pango_font_description_get_family(font);
+  double size = static_cast<double>(pango_font_description_get_size(font)) /
+                PANGO_SCALE;
+  if (family != nullptr && size > 0) {
+    double dpi_scale = 1.0;
+    if (!pango_font_description_get_size_is_absolute(font)) {
+      size *= 96.0 / 72.0;
+      double dpi = gdk_screen_get_resolution(gdk_screen_get_default());
+      if (dpi <= 0) {
+        gint xft_dpi = -1;
+        g_object_get(settings, "gtk-xft-dpi", &xft_dpi, nullptr);
+        dpi = xft_dpi / 1024.0;
+      }
+      if (dpi > 0) dpi_scale = dpi / 96.0;
+    }
+    fl_value_set_string_take(value, "family", fl_value_new_string(family));
+    fl_value_set_string_take(value, "size", fl_value_new_float(size));
+    fl_value_set_string_take(value, "dpiScale", fl_value_new_float(dpi_scale));
+  }
+  return g_steal_pointer(&value);
+}
+
+static void desktop_font_call(FlMethodChannel*, FlMethodCall* call, gpointer) {
+  if (!g_str_equal(fl_method_call_get_name(call), "getFont")) {
+    fl_method_call_respond_not_implemented(call, nullptr);
+    return;
+  }
+  g_autoptr(FlValue) value = read_desktop_font();
+  fl_method_call_respond_success(call, value, nullptr);
+}
+
+static void desktop_font_changed(GObject*, GParamSpec*,
+                                 FlMethodChannel* channel) {
+  g_autoptr(FlValue) value = read_desktop_font();
+  fl_method_channel_invoke_method(channel, "fontChanged", value, nullptr,
+                                  nullptr, nullptr);
+}
+
+static void register_desktop_font(FlView* view) {
+  GtkSettings* settings = gtk_settings_get_default();
+  GdkScreen* screen = gdk_screen_get_default();
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  g_autoptr(FlMethodChannel) channel = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "one.jiri.easydict/desktop", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(channel, desktop_font_call, nullptr,
+                                            nullptr);
+  g_signal_connect_object(settings, "notify::gtk-font-name",
+                          G_CALLBACK(desktop_font_changed), channel,
+                          G_CONNECT_DEFAULT);
+  g_signal_connect_object(settings, "notify::gtk-xft-dpi",
+                          G_CALLBACK(desktop_font_changed), channel,
+                          G_CONNECT_DEFAULT);
+  g_signal_connect_object(screen, "notify::resolution",
+                          G_CALLBACK(desktop_font_changed), channel,
+                          G_CONNECT_DEFAULT);
+}
+
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
@@ -46,6 +113,7 @@ static void my_application_activate(GApplication* application) {
                            self);
   gtk_widget_realize(GTK_WIDGET(view));
 
+  register_desktop_font(view);
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
   gtk_widget_grab_focus(GTK_WIDGET(view));

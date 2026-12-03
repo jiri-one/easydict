@@ -201,7 +201,14 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get helpTips =>
-      'Klepnutím na překlad ho vyhledáte v druhém jazyce nebo zkopírujete. Vlajka vedle vyhledávacího pole přepíná jazyk.';
+      'Klepnutím na překlad ho vyhledáte v druhém jazyce nebo zkopírujete. Vlajka přepíná jazyk hledání.';
+
+  @override
+  String get shortcuts => 'Klávesové zkratky';
+
+  @override
+  String get helpShortcuts =>
+      'Ctrl+F nebo Ctrl+L · Přejít do vyhledávacího pole\n↓ z vyhledávacího pole · Přejít na výsledky\nTab nebo Shift+Tab · Přejít na další nebo předchozí prvek\nEnter · Použít vybraný prvek\nAlt+1, 2 nebo 3 · Změnit režim hledání\nAlt+L · Přepnout jazyk hledání\nF10 · Otevřít nabídku\nCtrl+, · Otevřít nastavení\nF1 nebo Ctrl+? · Otevřít nápovědu\nEsc · Smazat hledání nebo se vrátit\nAlt+← · Vrátit se\nCtrl+W · Vrátit se nebo zavřít okno\nCtrl+Q · Zavřít okno';
 
   @override
   String get helpTipsOffline => 'EasyDict funguje i bez internetu.';

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/dictionary.dart';
+import '../desktop_font.dart';
 import '../l10n/app_localizations.dart';
 import '../version.dart';
 import 'linux_window_frame.dart';
@@ -33,7 +34,7 @@ class AboutPage extends StatelessWidget {
             .map((item) => (item! as List<Object?>).first! as String)
             .toList();
     return Scaffold(
-      appBar: pageHeader(l10n.about),
+      appBar: pageHeader(context, l10n.about),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -129,7 +130,7 @@ class AboutPage extends StatelessWidget {
       MaterialPageRoute<void>(
         builder: (context) => themes.wrap(
           isLinuxDesktop
-              ? Scaffold(appBar: const LinuxHeaderBar(), body: page)
+              ? Scaffold(appBar: pageHeader(context), body: page)
               : page,
         ),
       ),

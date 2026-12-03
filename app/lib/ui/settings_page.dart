@@ -26,7 +26,7 @@ class SettingsPage extends StatelessWidget {
             defaultTargetPlatform == TargetPlatform.windows ||
             defaultTargetPlatform == TargetPlatform.macOS);
     return Scaffold(
-      appBar: pageHeader(l10n.settings),
+      appBar: pageHeader(context, l10n.settings),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: settings,
@@ -116,14 +116,33 @@ class _Choice<T> extends StatelessWidget {
     title: Text(title),
     subtitle: Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: SegmentedButton<T>(
-        showSelectedIcon: false,
-        segments: [
-          for (final MapEntry(:key, value: label) in options.entries)
-            ButtonSegment(value: key, label: Text(label)),
-        ],
-        selected: {value},
-        onSelectionChanged: (selection) => onChanged(selection.single),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          if (box.maxWidth <
+              MediaQuery.textScalerOf(context).scale(80) * options.length) {
+            return DropdownButton<T>(
+              value: value,
+              isExpanded: true,
+              itemHeight: null,
+              items: [
+                for (final MapEntry(:key, value: label) in options.entries)
+                  DropdownMenuItem(value: key, child: Text(label)),
+              ],
+              onChanged: (selected) {
+                if (selected != null) onChanged(selected);
+              },
+            );
+          }
+          return SegmentedButton<T>(
+            showSelectedIcon: false,
+            segments: [
+              for (final MapEntry(:key, value: label) in options.entries)
+                ButtonSegment(value: key, label: Text(label)),
+            ],
+            selected: {value},
+            onSelectionChanged: (selection) => onChanged(selection.single),
+          );
+        },
       ),
     ),
   );

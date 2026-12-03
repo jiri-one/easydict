@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/dictionary.dart';
 import 'data/open_dictionary.dart';
+import 'desktop_font.dart';
 import 'l10n/app_localizations.dart';
 import 'settings.dart';
 import 'ui/home_page.dart';
@@ -18,7 +19,7 @@ const appLocalizationsDelegates = [
   ...GlobalMaterialLocalizations.delegates,
 ];
 
-ThemeData appTheme(Brightness brightness) {
+ThemeData appTheme(Brightness brightness, {String? fontFamily}) {
   final foreground = brightness == Brightness.light
       ? Colors.black
       : Colors.white;
@@ -49,6 +50,7 @@ ThemeData appTheme(Brightness brightness) {
         surfaceTint: Colors.transparent,
       );
   return ThemeData(
+    fontFamily: fontFamily,
     colorScheme: colors,
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
@@ -78,32 +80,80 @@ ThemeData appTheme(Brightness brightness) {
   );
 }
 
-class EasyDictApp extends StatelessWidget {
+class EasyDictApp extends StatefulWidget {
   const EasyDictApp({
     super.key,
     required this.settings,
     this.initialQuery = '',
+    this.desktopFont,
   });
 
   final Settings settings;
   final String initialQuery;
+  final DesktopFont? desktopFont;
+
+  @override
+  State<EasyDictApp> createState() => _EasyDictAppState();
+}
+
+class _EasyDictAppState extends State<EasyDictApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  late DesktopFont? _font = widget.desktopFont;
+
+  @override
+  void initState() {
+    super.initState();
+    if (isLinuxDesktop) {
+      desktopFontChannel.setMethodCallHandler((call) async {
+        if (call.method != 'fontChanged') return;
+        if (parseDesktopFont(call.arguments) case final font?
+            when font != _font) {
+          setState(() => _font = font);
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    if (isLinuxDesktop) desktopFontChannel.setMethodCallHandler(null);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: settings,
+    listenable: widget.settings,
     builder: (context, _) => MaterialApp(
+      navigatorKey: _navigatorKey,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      theme: appTheme(Brightness.light),
-      darkTheme: appTheme(Brightness.dark),
-      themeMode: settings.themeMode,
+      theme: appTheme(Brightness.light, fontFamily: _font?.family),
+      darkTheme: appTheme(Brightness.dark, fontFamily: _font?.family),
+      themeMode: widget.settings.themeMode,
       themeAnimationDuration: Duration.zero,
-      locale: settings.locale,
+      locale: widget.settings.locale,
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       builder: isLinuxDesktop
-          ? (context, child) => LinuxWindowFrame(child: child!)
+          ? (context, child) {
+              final media = MediaQuery.of(context);
+              final font = _font;
+              return MediaQuery(
+                data: font == null
+                    ? media
+                    : media.copyWith(
+                        textScaler: desktopTextScaler(font, media.textScaler),
+                      ),
+                child: LinuxWindowFrame(
+                  navigatorKey: _navigatorKey,
+                  child: child!,
+                ),
+              );
+            }
           : null,
-      home: _DictionaryLoader(settings: settings, initialQuery: initialQuery),
+      home: _DictionaryLoader(
+        settings: widget.settings,
+        initialQuery: widget.initialQuery,
+      ),
     ),
   );
 }
@@ -135,7 +185,7 @@ class _DictionaryLoaderState extends State<_DictionaryLoader> {
         );
       }
       return Scaffold(
-        appBar: isLinuxDesktop ? const LinuxHeaderBar() : null,
+        appBar: isLinuxDesktop ? pageHeader(context) : null,
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),

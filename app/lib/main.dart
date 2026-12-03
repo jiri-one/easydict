@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
+import 'desktop_font.dart';
 import 'settings.dart';
 
 /// Desktop: `easydict WORD` starts with WORD looked up; the web app does the
@@ -19,8 +20,13 @@ Future<void> main(List<String> arguments) async {
   final query = kIsWeb
       ? Uri.base.queryParameters['q'] ?? ''
       : arguments.join(' ');
+  final font = readDesktopFont();
   runApp(
-    EasyDictApp(settings: await Settings.load(), initialQuery: query.trim()),
+    EasyDictApp(
+      settings: await Settings.load(),
+      initialQuery: query.trim(),
+      desktopFont: await font,
+    ),
   );
 }
 

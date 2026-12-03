@@ -1,5 +1,6 @@
 import 'package:easydict/app.dart';
 import 'package:easydict/data/dictionary.dart';
+import 'package:easydict/desktop_font.dart';
 import 'package:easydict/l10n/app_localizations.dart';
 import 'package:easydict/settings.dart';
 import 'package:easydict/ui/about_page.dart';
@@ -24,15 +25,21 @@ void main() {
     l10n = await AppLocalizations.delegate.load(const Locale('en'));
   });
 
-  Widget app(Widget home, {double textScale = 1}) => MaterialApp(
+  Widget app(
+    Widget home, {
+    double textScale = 1,
+    GlobalKey<NavigatorState>? navigatorKey,
+  }) => MaterialApp(
+    navigatorKey: navigatorKey,
     locale: const Locale('en'),
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(
-        context,
-      ).copyWith(textScaler: TextScaler.linear(textScale)),
-      child: child!,
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(textScale)),
+      child: navigatorKey == null
+          ? child!
+          : LinuxWindowFrame(navigatorKey: navigatorKey, child: child!),
     ),
     home: home,
   );
@@ -44,9 +51,7 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  testWidgets('the title stays inside the bar with large text', (
-    tester,
-  ) async {
+  testWidgets('the title stays inside the bar with large text', (tester) async {
     phone(tester, const Size(360, 640));
     await tester.pumpWidget(
       app(
@@ -142,32 +147,180 @@ void main() {
   );
 
   testWidgets(
-    'text selected in another app is looked up over the menu pages',
+    'Linux follows the GTK font and DPI without duplicating accessibility scale',
     (tester) async {
-      const channel = MethodChannel('one.jiri.easydict/text');
-      final messenger = tester.binding.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(channel, (call) async => null);
-      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      phone(tester, const Size(298, 800));
+      tester.platformDispatcher.textScaleFactorTestValue = 1.25;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpWidget(
-        app(HomePage(dictionary: FakeDictionary('x'), settings: settings)),
+        EasyDictApp(
+          settings: settings,
+          desktopFont: (family: 'Liberation Sans', size: 24, dpiScale: 1),
+        ),
       );
-      await tester.tap(find.byType(PopupMenuButton<VoidCallback>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(l10n.settings));
-      await tester.pumpAndSettle();
-      expect(find.byType(SettingsPage), findsOneWidget);
+      final header = find.byType(LinuxHeaderBar);
+      void expectFont(String family, double size) {
+        final context = tester.element(header);
+        expect(Theme.of(context).textTheme.bodyMedium!.fontFamily, family);
+        expect(
+          MediaQuery.textScalerOf(context).scale(14),
+          closeTo(size, 0.001),
+        );
+      }
 
-      await messenger.handlePlatformMessage(
-        channel.name,
-        channel.codec.encodeMethodCall(const MethodCall('text', 'dog')),
-        (_) {},
-      );
-      await tester.pumpAndSettle();
-      expect(find.byType(SettingsPage), findsNothing);
-      expect(find.widgetWithText(TextField, 'dog'), findsOneWidget);
+      expectFont('Liberation Sans', 30);
+      Future<void> changeFont(double dpiScale) async {
+        await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          desktopFontChannel.name,
+          desktopFontChannel.codec.encodeMethodCall(
+            MethodCall('fontChanged', {
+              'family': 'DejaVu Sans',
+              'size': 20,
+              'dpiScale': dpiScale,
+            }),
+          ),
+          (_) {},
+        );
+        await tester.pump();
+      }
+
+      await changeFont(1.25);
+      expectFont('DejaVu Sans', 25);
+      await changeFont(1.5);
+      expectFont('DejaVu Sans', 30);
     },
-    variant: TargetPlatformVariant.only(TargetPlatform.android),
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
   );
+
+  testWidgets(
+    'Linux search and navigation can be operated with large text and a keyboard',
+    (tester) async {
+      phone(tester, const Size(298, 800));
+      await tester.pumpWidget(
+        app(
+          HomePage(dictionary: FakeDictionary('x'), settings: settings),
+          textScale: 24 / 14,
+          navigatorKey: GlobalKey<NavigatorState>(),
+        ),
+      );
+      final field = find.byType(TextField);
+      final header = find.byType(LinuxHeaderBar);
+      expect(tester.getSize(header).height, greaterThan(52));
+      expect(
+        MediaQuery.textScalerOf(tester.element(find.text(l10n.modeStartsWith)))
+            .scale(14),
+        closeTo(24, 0.01),
+      );
+      final focus = tester.widget<TextField>(field).focusNode!;
+      expect(focus.hasFocus, isTrue);
+
+      Future<void> chord(
+        LogicalKeyboardKey modifier,
+        LogicalKeyboardKey key,
+      ) async {
+        await tester.sendKeyDownEvent(modifier);
+        await tester.sendKeyEvent(key);
+        await tester.sendKeyUpEvent(modifier);
+        await tester.pumpAndSettle();
+      }
+
+      await chord(LogicalKeyboardKey.altLeft, LogicalKeyboardKey.digit2);
+      expect(find.text(l10n.modeWholeWord), findsOneWidget);
+      await chord(LogicalKeyboardKey.altLeft, LogicalKeyboardKey.keyL);
+      expect(find.byTooltip(l10n.searchingCzech), findsOneWidget);
+      await tester.enterText(field, 'čokl');
+      tester.widget<TextField>(field).controller!.selection =
+          const TextSelection.collapsed(offset: 1);
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.modeFulltext), findsOneWidget);
+
+      await chord(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.keyF);
+      expect(focus.hasFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.f10);
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.settings), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(field).controller!.text, 'čokl');
+
+      await chord(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.comma);
+      expect(find.byType(SettingsPage), findsOneWidget);
+      await chord(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.keyW);
+      expect(field, findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.f1);
+      await tester.pumpAndSettle();
+      expect(find.byType(HelpPage), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+      await tester.pumpAndSettle();
+      expect(
+        tester.state<ScrollableState>(find.byType(Scrollable)).position.pixels,
+        greaterThan(0),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(field, findsOneWidget);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await chord(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.slash);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      expect(find.byType(HelpPage), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      tester.view.physicalSize = const Size(298, 390);
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isFalse);
+      final welcomeScroll = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byType(SingleChildScrollView),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      final start = welcomeScroll.position.pixels;
+      await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+      await tester.pumpAndSettle();
+      expect(welcomeScroll.position.pixels, greaterThan(start));
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
+
+  testWidgets('text selected in another app is looked up over the menu pages', (
+    tester,
+  ) async {
+    const channel = MethodChannel('one.jiri.easydict/text');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async => null);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(
+      app(HomePage(dictionary: FakeDictionary('x'), settings: settings)),
+    );
+    await tester.tap(find.byType(PopupMenuButton<VoidCallback>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.settings));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+
+    await messenger.handlePlatformMessage(
+      channel.name,
+      channel.codec.encodeMethodCall(const MethodCall('text', 'dog')),
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsNothing);
+    expect(find.widgetWithText(TextField, 'dog'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('menu pages keep clear of the system bars', (tester) async {
     // a phone on its side: a camera cutout on the left, navigation below
