@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/notes.dart';
 import '../l10n/app_localizations.dart';
+import 'linux_window_frame.dart';
 
 class HelpPage extends StatelessWidget {
   const HelpPage({super.key});
@@ -24,7 +25,7 @@ class HelpPage extends StatelessWidget {
       ),
     );
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.help)),
+      appBar: pageHeader(l10n.help),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),

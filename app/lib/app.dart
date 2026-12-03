@@ -135,6 +135,7 @@ class _DictionaryLoaderState extends State<_DictionaryLoader> {
         );
       }
       return Scaffold(
+        appBar: isLinuxDesktop ? const LinuxHeaderBar() : null,
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),

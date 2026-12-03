@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/dictionary.dart';
 import '../l10n/app_localizations.dart';
 import '../version.dart';
+import 'linux_window_frame.dart';
 import 'logo.dart';
 
 const websiteUrl = 'https://easydict.jiri.one';
@@ -32,7 +33,7 @@ class AboutPage extends StatelessWidget {
             .map((item) => (item! as List<Object?>).first! as String)
             .toList();
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.about)),
+      appBar: pageHeader(l10n.about),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -71,16 +72,7 @@ class AboutPage extends StatelessWidget {
               subtitle: const Text(
                 'GNU GPL 3, GNU FDL 1.1, GNU GPL 2, CC BY-SA 4.0, LGPL 2.1, CC0, Boost, BSD, MIT, MIT-0, Apache 2.0',
               ),
-              onTap: () => showLicensePage(
-                context: context,
-                applicationName: l10n.appTitle,
-                applicationVersion: appVersion,
-                applicationIcon: const Padding(
-                  padding: EdgeInsets.all(8),
-                  child: Logo(size: 48),
-                ),
-                applicationLegalese: '© 2020–2026 Jiří Němec\nGNU GPL 3',
-              ),
+              onTap: () => _showLicenses(context, l10n.appTitle),
             ),
             ListTile(
               leading: const Icon(Icons.volume_up_outlined),
@@ -116,6 +108,29 @@ class AboutPage extends StatelessWidget {
               children: [SelectableText(authors.join(', '))],
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  void _showLicenses(BuildContext context, String name) {
+    final navigator = Navigator.of(context);
+    final themes = InheritedTheme.capture(from: context, to: navigator.context);
+    final page = LicensePage(
+      applicationName: name,
+      applicationVersion: appVersion,
+      applicationIcon: const Padding(
+        padding: EdgeInsets.all(8),
+        child: Logo(size: 48),
+      ),
+      applicationLegalese: '© 2020–2026 Jiří Němec\nGNU GPL 3',
+    );
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (context) => themes.wrap(
+          isLinuxDesktop
+              ? Scaffold(appBar: const LinuxHeaderBar(), body: page)
+              : page,
         ),
       ),
     );

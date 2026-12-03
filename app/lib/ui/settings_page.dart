@@ -4,6 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../data/dictionary.dart';
 import '../l10n/app_localizations.dart';
 import '../settings.dart';
+import 'linux_window_frame.dart';
+
+Map<SearchMode, String> searchModeLabels(AppLocalizations l10n) => {
+  SearchMode.startsWith: l10n.modeStartsWith,
+  SearchMode.wholeWord: l10n.modeWholeWord,
+  SearchMode.fulltext: l10n.modeFulltext,
+};
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key, required this.settings});
@@ -19,7 +26,7 @@ class SettingsPage extends StatelessWidget {
             defaultTargetPlatform == TargetPlatform.windows ||
             defaultTargetPlatform == TargetPlatform.macOS);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.settings)),
+      appBar: pageHeader(l10n.settings),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: settings,
@@ -35,11 +42,7 @@ class SettingsPage extends StatelessWidget {
               _Choice<SearchMode>(
                 title: l10n.defaultMode,
                 value: settings.mode,
-                options: {
-                  SearchMode.startsWith: l10n.modeStartsWith,
-                  SearchMode.wholeWord: l10n.modeWholeWord,
-                  SearchMode.fulltext: l10n.modeFulltext,
-                },
+                options: searchModeLabels(l10n),
                 onChanged: (value) => settings.mode = value,
               ),
               if (desktop)

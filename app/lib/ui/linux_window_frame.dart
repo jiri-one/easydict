@@ -47,33 +47,9 @@ class _LinuxWindowFrameState extends State<LinuxWindowFrame>
   void onWindowLeaveFullScreen() => setState(() => _fullscreen = false);
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final outline = theme.colorScheme.outline;
-    final buttonStyle =
-        IconButton.styleFrom(
-          minimumSize: const Size.square(36),
-          padding: EdgeInsets.zero,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ).copyWith(
-          side: WidgetStateProperty.resolveWith(
-            (states) =>
-                states.contains(WidgetState.hovered) ||
-                    states.contains(WidgetState.focused)
-                ? BorderSide(color: outline)
-                : BorderSide.none,
-          ),
-        );
-    Widget button(IconData icon, String label, VoidCallback action) =>
-        IconButton(
-          icon: Icon(icon, size: 18),
-          tooltip: label,
-          onPressed: action,
-          style: buttonStyle,
-        );
-
-    return CallbackShortcuts(
+  Widget build(BuildContext context) => _WindowState(
+    maximized: _maximized,
+    child: CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyQ, control: true):
             windowManager.close,
@@ -86,64 +62,137 @@ class _LinuxWindowFrameState extends State<LinuxWindowFrame>
           decoration: BoxDecoration(
             border: _maximized || _fullscreen
                 ? null
-                : Border.all(color: outline),
+                : Border.all(color: Theme.of(context).colorScheme.outline),
           ),
-          child: Overlay.wrap(
-            child: Column(
-              children: [
-                Material(
-                  color: theme.colorScheme.surface,
-                  shape: Border(bottom: BorderSide(color: outline)),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: DragToMoveArea(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 48),
-                              child: Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                heightFactor: 1.2,
-                                child: Text(
-                                  l10n.appTitle,
-                                  style: theme.textTheme.titleMedium,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ),
+          child: widget.child,
+        ),
+      ),
+    ),
+  );
+}
+
+class _WindowState extends InheritedWidget {
+  const _WindowState({required this.maximized, required super.child});
+
+  final bool maximized;
+
+  @override
+  bool updateShouldNotify(_WindowState oldWidget) =>
+      maximized != oldWidget.maximized;
+}
+
+PreferredSizeWidget pageHeader(String title) {
+  if (!isLinuxDesktop) return AppBar(title: Text(title));
+  return LinuxHeaderBar(leading: const BackButton(), title: title);
+}
+
+ButtonStyle linuxHeaderButtonStyle(BuildContext context, {double width = 36}) {
+  final outline = Theme.of(context).colorScheme.outline;
+  return IconButton.styleFrom(
+    minimumSize: Size(width, 36),
+    padding: EdgeInsets.zero,
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  ).copyWith(
+    side: WidgetStateProperty.resolveWith(
+      (states) =>
+          states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.focused)
+          ? BorderSide(color: outline)
+          : BorderSide.none,
+    ),
+  );
+}
+
+class LinuxHeaderBar extends StatelessWidget implements PreferredSizeWidget {
+  const LinuxHeaderBar({
+    super.key,
+    this.leading,
+    this.title,
+    this.content,
+    this.actions = const [],
+  });
+
+  static const height = 52.0;
+  final Widget? leading;
+  final String? title;
+  final Widget? content;
+  final List<Widget> actions;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(height);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final outline = theme.colorScheme.outline;
+    final compact = MediaQuery.sizeOf(context).width < 320;
+    final maximized =
+        context.dependOnInheritedWidgetOfExactType<_WindowState>()?.maximized ??
+        false;
+    final buttonStyle = linuxHeaderButtonStyle(
+      context,
+      width: compact ? 30 : 36,
+    );
+    Widget button(IconData icon, String label, VoidCallback action) =>
+        IconButton(
+          icon: Icon(icon, size: 18),
+          tooltip: label,
+          onPressed: action,
+          style: buttonStyle,
+        );
+
+    return Material(
+      color: theme.colorScheme.surface,
+      shape: Border(bottom: BorderSide(color: outline)),
+      child: SizedBox(
+        height: height,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            const Positioned.fill(
+              child: DragToMoveArea(child: SizedBox.expand()),
+            ),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 8),
+              child: Row(
+                children: [
+                  ?leading,
+                  Expanded(
+                    child:
+                        content ??
+                        DragToMoveArea(
+                          child: Text(
+                            title ?? l10n.appTitle,
+                            style: theme.textTheme.titleMedium,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        button(
-                          Icons.remove,
-                          l10n.minimizeWindow,
-                          windowManager.minimize,
-                        ),
-                        _maximized
-                            ? button(
-                                Icons.filter_none,
-                                l10n.restoreWindow,
-                                windowManager.unmaximize,
-                              )
-                            : button(
-                                Icons.crop_square,
-                                l10n.maximizeWindow,
-                                windowManager.maximize,
-                              ),
-                        button(
-                          Icons.close,
-                          l10n.closeWindow,
-                          windowManager.close,
-                        ),
-                      ],
-                    ),
                   ),
-                ),
-                Expanded(child: widget.child),
-              ],
+                  ...actions,
+                  if (actions.isNotEmpty) SizedBox(width: compact ? 6 : 12),
+                  button(
+                    Icons.remove,
+                    l10n.minimizeWindow,
+                    windowManager.minimize,
+                  ),
+                  maximized
+                      ? button(
+                          Icons.filter_none,
+                          l10n.restoreWindow,
+                          windowManager.unmaximize,
+                        )
+                      : button(
+                          Icons.crop_square,
+                          l10n.maximizeWindow,
+                          windowManager.maximize,
+                        ),
+                  button(Icons.close, l10n.closeWindow, windowManager.close),
+                ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
