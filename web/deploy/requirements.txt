@@ -1,4 +1,5 @@
-# Django 6.1 needs Python 3.12+ (the image has Debian 13's 3.13) and psycopg2 2.9.9+.
+# Django 6.1 needs Python 3.12+ (the image has Debian 13's 3.13). The build stage cannot compile
+# psycopg2, and 2.9.11 is the first psycopg2-binary with wheels for Python 3.13 and 3.14.
 django>=6.1,<6.2
 uvicorn>=0.58,<1
-psycopg2-binary>=2.9.9,<2.10
+psycopg2-binary>=2.9.11,<2.10
