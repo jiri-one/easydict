@@ -80,5 +80,8 @@ ENV PATH=/venv/bin:/usr/bin:/bin \
     PGSERVICEFILE=/app/deploy/pg_service.conf
 EXPOSE 8000
 ENTRYPOINT ["/venv/bin/python", "/app/deploy/entrypoint.py"]
-# Threads instead of more workers: each worker holds its own copy of Django (~40 MB on the M1S).
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "4", "easydict.wsgi"]
+# Let Caddy's two-minute idle timeout expire first to avoid 502s on POSTs.
+CMD ["uvicorn", "--host", "0.0.0.0", "--port", "8000", \
+     "--proxy-headers", "--forwarded-allow-ips", "*", \
+     "--timeout-keep-alive", "300", "--lifespan", "off", "--no-access-log", \
+     "easydict.asgi:application"]
