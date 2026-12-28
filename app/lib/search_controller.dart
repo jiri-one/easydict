@@ -33,6 +33,7 @@ class DictionarySearch extends ChangeNotifier {
   SearchMode get mode => _mode;
   SearchResult get result => _result;
   bool get searching => _searching;
+  bool get pending => _searching || (_timer?.isActive ?? false);
   Object? get error => _error;
 
   set query(String value) {
