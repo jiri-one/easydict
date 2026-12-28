@@ -32,6 +32,25 @@ jobs:
       - run: cmake --build build/translator --parallel
       - run: ctest --test-dir build/translator --output-on-failure --no-tests=error
 
+  android:
+    name: Android API
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+      - working-directory: app
+        run: flutter build apk --debug --config-only
+      - working-directory: app/android
+        run: ./gradlew :app:testDebugUnitTest
+
   app:
     name: App
     runs-on: ubuntu-24.04
@@ -69,7 +88,7 @@ jobs:
   deploy:
     name: Cloudflare
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [data, translator, app, web]
+    needs: [data, translator, android, app, web]
     runs-on: ubuntu-24.04
     concurrency:
       group: cloudflare-easydict

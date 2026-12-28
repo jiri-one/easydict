@@ -63,7 +63,11 @@ Future<String> _copyAsset(String directory) async {
     if (file is File &&
         fileName.startsWith('easydict-') &&
         !fileName.startsWith(name)) {
-      await file.delete();
+      try {
+        await file.delete();
+      } on PathNotFoundException {
+        // DictionaryFile.kt was faster.
+      }
     }
   }
   return target.path;

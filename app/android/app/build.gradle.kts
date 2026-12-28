@@ -66,3 +66,10 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    // Android has both in the system.
+    testImplementation("org.json:json:20261213")
+    testImplementation("org.xerial:sqlite-jdbc:3.55.0.0")
+}

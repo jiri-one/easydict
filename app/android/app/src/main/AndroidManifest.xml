@@ -42,6 +42,21 @@
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
         </activity>
+        <!-- Public dictionary data for other applications, so no permission.
+             A process of its own, without the Flutter engine. -->
+        <provider
+            android:name=".api.ApiProvider"
+            android:authorities="one.jiri.easydict.api"
+            android:exported="true"
+            android:process=":api"/>
+        <receiver
+            android:name=".api.UpdateReceiver"
+            android:exported="false"
+            android:process=":api">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 
+import 'dictionary.dart';
+
 /// Desktop builds use the SQLite of the system instead of a bundled one: Linux
 /// distributions and the Flatpak runtime ship libsqlite3.so.0, Windows 10+
 /// ships winsqlite3.dll and macOS libsqlite3.dylib.
@@ -123,6 +125,22 @@ class SqliteDatabase {
     _api.close(_db);
     _db = nullptr;
   }
+}
+
+/// Blocks its isolate, for programs without a user interface.
+class DirectSqlReader implements SqlReader {
+  DirectSqlReader(this._db);
+
+  final SqliteDatabase _db;
+
+  @override
+  Future<List<Map<String, Object?>>> select(
+    String sql, [
+    List<Object?> arguments = const [],
+  ]) async => _db.select(sql, arguments);
+
+  @override
+  Future<void> close() async => _db.close();
 }
 
 class SqliteException implements Exception {

@@ -1,0 +1,131 @@
+100 %	sto procent			
+50%	padesát procent			
+a dog's life	psí život	[id.]		
+also	také	adv:		
+art	umění	n:		
+be	být	v: [neprav.]		
+behind	za	prep:		
+better	lepší	adj: 1		
+better	lépe	adv: 2		
+better off	bohatší	adj:		
+café	kavárna	n:		
+candlelight	světlo svíčky	n:		
+chase	hnát	v:		
+child	dítě	n:		
+children	děti	n: pl.		
+day-to-day	každodenní	adj:		
+defy	nedbat	v:		
+did	udělal	v:		
+do	dělat	v: [neprav.]		
+dog	pes	n:		Milan Svoboda
+dog	čokl	n: [hovor.]		
+e.g.	např.	[zkr.]		
+end	konec	n:		
+ends	končí	v:		
+father	otec	n:		
+father's	otcův	adj:		
+flat	byt	n: [brit.]		
+ghost	duch	n:		
+give	dát	v: [neprav.]		
+give up	vzdát se	v: [frsl.]		
+give up the ghost	zemřít	[id.]		
+go	jít	v: [neprav.]		
+good	dobrý	adj:		
+green	zelený	adj:		
+hospital	nemocnice	n:		
+hound	honicí pes	n:		
+i	i	n: (písmeno)		
+ice	led	n:		
+lead	vést	v:		
+leaf	list	n:		
+leave	odejít	v: [neprav.]		
+Mr	Pan	n: [zkr.]		
+Mr.	pan	n: [zkr.]		
+new	nový	adj:		
+newly	nově	adv:		
+no	ne			
+pes planus	plochá noha	n: [med.]		
+Polish	polský	adj:		
+polish	leštit	v:		
+resume	obnovit	v:		
+rock 'n' roll	rokenrol	n: [hud.]		
+résumé	životopis	n:		
+salt & pepper	sůl a pepř			
+set	sada 01	n:		
+set	sada 02	n:		
+set	sada 03	n:		
+set	sada 04	n:		
+set	sada 05	n:		
+set	sada 06	n:		
+set	sada 07	n:		
+set	sada 08	n:		
+set	sada 09	n:		
+set	sada 10	n:		
+set	sada 11	n:		
+set	sada 12	n:		
+set	sada 13	n:		
+set	sada 14	n:		
+set	sada 15	n:		
+set	sada 16	n:		
+set	sada 17	n:		
+set	sada 18	n:		
+set	sada 19	n:		
+set	sada 20	n:		
+set	sada 21	n:		
+set	sada 22	n:		
+set	sada 23	n:		
+set	sada 24	n:		
+set	sada 25	n:		
+set	sada 26	n:		
+set	sada 27	n:		
+set	sada 28	n:		
+set	sada 29	n:		
+set	sada 30	n:		
+set	sada 31	n:		
+set	sada 32	n:		
+set	sada 33	n:		
+set	sada 34	n:		
+set	sada 35	n:		
+set	sada 36	n:		
+set	sada 37	n:		
+set	sada 38	n:		
+set	sada 39	n:		
+set	sada 40	n:		
+set	sada 41	n:		
+set	sada 42	n:		
+set	sada 43	n:		
+set	sada 44	n:		
+set	sada 45	n:		
+set	sada 46	n:		
+set	sada 47	n:		
+set	sada 48	n:		
+set	sada 49	n:		
+set	sada 50	n:		
+set	sada 51	n:		
+set	sada 52	n:		
+set	sada 53	n:		
+set	sada 54	n:		
+set	sada 55	n:		
+set	sada 56	n:		
+set	sada 57	n:		
+set	sada 58	n:		
+set	sada 59	n:		
+set	sada 60	n:		
+set	sada 61	n:		
+Sunday	neděle	n:		
+take	vzít	v: [neprav.]		
+take!	ber!			
+take care of	starat se o	v:	o koho/co	
+take off	vzlétnout	v: [frsl.]		
+the	ten			
+today	dnes	adv:		
+took off	zul	v:		
+uncertain	nejistý	adj:		
+university	univerzita	n:		
+untranslated		n:		
+well	dobře	adv:		
+well-done	dobře propečený	adj:	o steaku	
+whisper	šepot	n:		
+whisper	šeptat	v:		
+whispered	šeptal	v:		
+woman	žena	n:		

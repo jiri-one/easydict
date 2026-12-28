@@ -132,7 +132,7 @@ class SearchResult {
   bool get isEmpty => groups.isEmpty;
 }
 
-/// web/web/dictionary.py shares these ranking rules.
+/// Dictionary.kt and web/web/dictionary.py share these ranking rules.
 class SqlDictionary implements Dictionary {
   SqlDictionary._(this._db, this._foldMap, this._negationPrefixes, this.meta);
 

@@ -78,6 +78,17 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../native" "${CMAKE_CURRENT_BINARY
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../translator" "${CMAKE_CURRENT_BINARY_DIR}/translator")
 list(APPEND PLUGIN_BUNDLED_LIBRARIES $<TARGET_FILE:easydict_speech> $<TARGET_FILE:easydict_translate>)
 
+# The API for other applications. bin/dart would wait for the lock that the
+# running Flutter tool holds.
+get_directory_property(FLUTTER_ROOT DIRECTORY "${FLUTTER_MANAGED_DIR}" DEFINITION FLUTTER_ROOT)
+set(EASYDICT_API "${CMAKE_CURRENT_BINARY_DIR}/easydict-api")
+add_custom_target(easydict_api ALL
+  COMMAND "${FLUTTER_ROOT}/bin/cache/dart-sdk/bin/dart" compile exe
+    bin/easydict_api.dart -o "${EASYDICT_API}" -S "${EASYDICT_API}.debug"
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.."
+  VERBATIM
+)
+
 
 # === Installation ===
 # By default, "installing" just makes a relocatable bundle in the build
@@ -96,6 +107,8 @@ set(INSTALL_BUNDLE_DATA_DIR "${CMAKE_INSTALL_PREFIX}/data")
 set(INSTALL_BUNDLE_LIB_DIR "${CMAKE_INSTALL_PREFIX}/lib")
 
 install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
+  COMPONENT Runtime)
+install(PROGRAMS "${EASYDICT_API}" DESTINATION "${CMAKE_INSTALL_PREFIX}"
   COMPONENT Runtime)
 
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"

@@ -54,6 +54,8 @@ jobs:
           name="easydict-${GITHUB_REF_NAME#v}-linux-${{ matrix.arch }}"
           mkdir "$name"
           cp -r build/linux/${{ matrix.flutter_arch }}/release/bundle/. "$name/"
+          test -x "$name/easydict-api"
+          test -f "$name/lib/libeasydict_translate.so"
           cp ../packaging/linux/one.jiri.easydict.{desktop,svg,metainfo.xml} "$name/"
           tar czf "$name.tar.gz" "$name"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
