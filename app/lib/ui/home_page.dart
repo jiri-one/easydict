@@ -130,13 +130,16 @@ class _HomePageState extends State<HomePage> {
     });
     if (!_isDesktop) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
-      if (!_showTranslator) {
-        _focusSearch();
-      } else if (widget.translation!.editing) {
-        _translationFocus.requestFocus();
-      }
+      if (mounted && ModalRoute.of(context)?.isCurrent != false) _focusField();
     });
+  }
+
+  void _focusField() {
+    if (!_showTranslator) {
+      _focusSearch();
+    } else if (widget.translation!.editing) {
+      _translationFocus.requestFocus();
+    }
   }
 
   void _switchMode() =>
@@ -234,10 +237,8 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _focusChanged(bool focused) {
-    // The focused result can disappear under an open page or menu.
-    if (focused && !_showTranslator && primaryFocus is FocusScopeNode) {
-      _focusSearch();
-    }
+    // After a click beside a field, or when the focused result has disappeared.
+    if (focused && primaryFocus is FocusScopeNode) _focusField();
   }
 
   void _searchChanged() {

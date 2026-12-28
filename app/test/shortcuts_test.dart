@@ -14,6 +14,7 @@ import 'package:easydict/ui/settings_page.dart';
 import 'package:easydict/ui/shortcut_list.dart';
 import 'package:easydict/ui/shortcuts.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -423,6 +424,18 @@ void main() {
     }
     expectFocus(find.byType(BackButtonIcon));
     expect(tester.page.pixels, tester.page.maxScrollExtent);
+  }, variant: linux);
+
+  testWidgets('A click beside a field leaves it ready for typing', (
+    tester,
+  ) async {
+    await start(tester);
+    for (final _ in ['dictionary', 'translator']) {
+      await tester.tapAt(const Offset(9, 590), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+      await tester.pressKey(LogicalKeyboardKey.keyT, modifier: alt);
+    }
   }, variant: linux);
 
   testWidgets('A held Enter writes lines but presses a button once', (
