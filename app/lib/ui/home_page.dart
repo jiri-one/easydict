@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:window_manager/window_manager.dart';
 
 import '../data/dictionary.dart';
 import '../data/failover_dictionary.dart';
@@ -151,13 +150,15 @@ class _HomePageState extends State<HomePage> {
     _displayQuery(_search.query);
   }
 
+  TextSelection _all(String text) =>
+      TextSelection(baseOffset: 0, extentOffset: text.length);
+
   void _displayQuery(String text) {
     _text.value = TextEditingValue(
       text: text,
-      selection: TextSelection(
-        baseOffset: isLinuxDesktop ? 0 : text.length,
-        extentOffset: text.length,
-      ),
+      selection: isLinuxDesktop
+          ? _all(text)
+          : TextSelection.collapsed(offset: text.length),
     );
   }
 
@@ -203,19 +204,18 @@ class _HomePageState extends State<HomePage> {
 
   void _focusSearch() {
     _focus.requestFocus();
-    if (isLinuxDesktop) {
-      _text.selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: _text.text.length,
-      );
-    }
+    if (isLinuxDesktop) _text.selection = _all(_text.text);
+  }
+
+  void _queryChanged(String text) {
+    _returnOnEscape = false;
+    _enterResults = false;
+    _search.query = text;
   }
 
   void _clear() {
-    _returnOnEscape = false;
-    _enterResults = false;
     _text.clear();
-    _search.query = '';
+    _queryChanged('');
     _focus.requestFocus();
   }
 
@@ -224,12 +224,7 @@ class _HomePageState extends State<HomePage> {
     final select =
         isLinuxDesktop && !controller.editing && !controller.translating;
     controller.edit(clear: !controller.translating && !select);
-    if (select) {
-      controller.input.selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: controller.input.text.length,
-      );
-    }
+    if (select) controller.input.selection = _all(controller.input.text);
     _translationFocus.requestFocus();
   }
 
@@ -356,11 +351,6 @@ class _HomePageState extends State<HomePage> {
                   _translationFocus.requestFocus();
                 },
             },
-            const PressOnce(LogicalKeyboardKey.arrowLeft, alt: true): _canReturn
-                ? _back
-                : windowManager.close,
-            if (_canReturn)
-              const PressOnce(LogicalKeyboardKey.keyW, control: true): _back,
             const PressOnce(LogicalKeyboardKey.f10): () =>
                 _menu.currentState?.showButtonMenu(),
             const PressOnce(LogicalKeyboardKey.comma, control: true):
@@ -372,13 +362,7 @@ class _HomePageState extends State<HomePage> {
               LogicalKeyboardKey.digit2,
               LogicalKeyboardKey.digit3,
             ].indexed)
-              PressOnce(key, alt: true): () {
-                if (_showTranslator) {
-                  translator!.direction = Direction.values[index];
-                } else {
-                  _search.mode = SearchMode.values[index];
-                }
-              },
+              PressOnce(key, alt: true): () => _picker(l10n).select(index),
             if (!_showTranslator) ...{
               const PressOnce(LogicalKeyboardKey.keyL, alt: true): () =>
                   _search.language = _search.language.other,
@@ -411,9 +395,7 @@ class _HomePageState extends State<HomePage> {
       child: LinuxHeaderBar(
         translator: _showTranslator,
         onSwitch: widget.translation == null ? null : _switchMode,
-        picker: _showTranslator
-            ? directionPicker(l10n, widget.translation!)
-            : _modePicker(l10n),
+        picker: _picker(l10n),
         language: _showTranslator ? null : _languageButton(l10n),
         menu: menu,
       ),
@@ -552,6 +534,10 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  ModePicker<Object?> _picker(AppLocalizations l10n) => _showTranslator
+      ? directionPicker(l10n, widget.translation!)
+      : _modePicker(l10n);
+
   ModePicker<SearchMode> _modePicker(AppLocalizations l10n) => ModePicker(
     mode: _search.mode,
     labels: searchModeLabels(l10n),
@@ -565,11 +551,7 @@ class _HomePageState extends State<HomePage> {
       focusNode: _focus,
       autofocus: _isDesktop && !_showTranslator,
       textInputAction: TextInputAction.search,
-      onChanged: (text) {
-        _returnOnEscape = false;
-        _enterResults = false;
-        _search.query = text;
-      },
+      onChanged: _queryChanged,
       decoration: InputDecoration(
         hintText: l10n.searchHint,
         prefixIcon: const Icon(Icons.search),

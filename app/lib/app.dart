@@ -51,8 +51,12 @@ ThemeData appTheme(Brightness brightness, {String? fontFamily}) {
         surfaceContainerHighest: background,
         surfaceTint: Colors.transparent,
       );
-  final focus = isLinuxDesktop ? buttonFocus : null;
   final overlay = isLinuxDesktop ? Colors.transparent : null;
+  final button = ButtonStyle(
+    animationDuration: Duration.zero,
+    backgroundBuilder: isLinuxDesktop ? buttonFocus : null,
+    overlayColor: ButtonStyleButton.allOrNull(overlay),
+  );
   return ThemeData(
     fontFamily: fontFamily,
     colorScheme: colors,
@@ -60,15 +64,7 @@ ThemeData appTheme(Brightness brightness, {String? fontFamily}) {
     highlightColor: Colors.transparent,
     hoverColor: Colors.transparent,
     focusColor: overlay,
-    iconButtonTheme: isLinuxDesktop
-        ? const IconButtonThemeData(
-            style: ButtonStyle(
-              animationDuration: Duration.zero,
-              backgroundBuilder: buttonFocus,
-              overlayColor: WidgetStatePropertyAll(Colors.transparent),
-            ),
-          )
-        : null,
+    iconButtonTheme: isLinuxDesktop ? IconButtonThemeData(style: button) : null,
     popupMenuTheme: isLinuxDesktop
         ? PopupMenuThemeData(
             elevation: 0,
@@ -88,26 +84,19 @@ ThemeData appTheme(Brightness brightness, {String? fontFamily}) {
       expansionAnimationStyle: AnimationStyle.noAnimation,
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        animationDuration: Duration.zero,
-        overlayColor: overlay,
-        foregroundColor: foreground,
-        side: BorderSide(color: foreground),
-      ).copyWith(backgroundBuilder: focus),
+      style: button.merge(
+        OutlinedButton.styleFrom(
+          foregroundColor: foreground,
+          side: BorderSide(color: foreground),
+        ),
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        animationDuration: Duration.zero,
-        overlayColor: overlay,
-        minimumSize: const Size(64, 48),
-      ).copyWith(backgroundBuilder: focus),
+      style: button.copyWith(
+        minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
+      ),
     ),
-    textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(
-        animationDuration: Duration.zero,
-        overlayColor: overlay,
-      ).copyWith(backgroundBuilder: focus),
-    ),
+    textButtonTheme: TextButtonThemeData(style: button),
     // Filled selection stays visible on monochrome displays.
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(

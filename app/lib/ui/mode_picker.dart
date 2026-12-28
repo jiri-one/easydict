@@ -27,6 +27,8 @@ class ModePicker<T> extends StatelessWidget {
   final String title;
   final ValueChanged<T> onChanged;
 
+  void select(int index) => onChanged(labels.keys.elementAt(index));
+
   ({double expanded, double collapsed}) widths(BuildContext context) {
     final theme = Theme.of(context).textTheme;
     double longest(TextStyle style) => labels.values
@@ -43,61 +45,58 @@ class ModePicker<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final scaler = MediaQuery.textScalerOf(context);
-      if (isLinuxDesktop) {
-        if (box.maxWidth < widths(context).expanded) {
-          return desktopMenu<T>(
-            tooltip: '$title: ${labels[mode]}',
-            keys: 'Alt+1 / Alt+2 / Alt+3',
-            onSelected: onChanged,
-            items: [
-              for (final (index, entry) in labels.entries.indexed)
-                DesktopMenuItem(
-                  value: entry.key,
-                  label: entry.value,
-                  keys: 'Alt+${index + 1}',
-                  autofocus: mode == entry.key,
-                  checked: mode == entry.key,
-                ),
-            ],
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 36),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      labels[mode]!,
-                      style: const TextStyle(height: 1.2),
-                    ),
-                  ),
-                  Icon(Icons.arrow_drop_down, size: min(scaler.scale(18), 28)),
-                ],
-              ),
+    builder: (context, box) =>
+        box.maxWidth < MediaQuery.textScalerOf(context).scale(330)
+        ? _menu(context)
+        : segments(),
+  );
+
+  Widget dropdown(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    return desktopMenu<T>(
+      tooltip: '$title: ${labels[mode]}',
+      keys: 'Alt+1 / Alt+2 / Alt+3',
+      onSelected: onChanged,
+      items: [
+        for (final (index, entry) in labels.entries.indexed)
+          DesktopMenuItem(
+            value: entry.key,
+            label: entry.value,
+            keys: 'Alt+${index + 1}',
+            autofocus: mode == entry.key,
+            checked: mode == entry.key,
+          ),
+      ],
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 36),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(labels[mode]!, style: const TextStyle(height: 1.2)),
             ),
-          );
-        }
-      } else if (box.maxWidth < scaler.scale(330)) {
-        return _menu(context);
-      }
-      return SegmentedButton<T>(
-        showSelectedIcon: false,
-        style: isLinuxDesktop
-            ? const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap)
-            : null,
-        segments: [
-          for (final (index, entry) in labels.entries.indexed)
-            ButtonSegment(
-              value: entry.key,
-              label: segmentLabel(entry.value, keys: 'Alt+${index + 1}'),
-            ),
-        ],
-        selected: {mode},
-        onSelectionChanged: (modes) => onChanged(modes.single),
-      );
-    },
+            Icon(Icons.arrow_drop_down, size: min(scaler.scale(18), 28)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget segments() => SegmentedButton<T>(
+    showSelectedIcon: false,
+    style: isLinuxDesktop
+        ? const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap)
+        : null,
+    segments: [
+      for (final (index, entry) in labels.entries.indexed)
+        ButtonSegment(
+          value: entry.key,
+          label: segmentLabel(entry.value, keys: 'Alt+${index + 1}'),
+        ),
+    ],
+    selected: {mode},
+    onSelectionChanged: (modes) => onChanged(modes.single),
   );
 
   Widget _menu(BuildContext context) {

@@ -1,4 +1,3 @@
-import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,6 +35,7 @@ class _Row {
   final ResultGroup group;
   final Entry entry;
   late final key = GlobalKey();
+  bool expanded = false;
 
   FocusNode? get focus {
     final context = key.currentContext;
@@ -46,14 +46,11 @@ class _Row {
 
   Rect? get bounds {
     final box = key.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null) return null;
-    final top = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
-    return Offset(0, top) & box.size;
+    return box == null ? null : Offset(0, scrollOffsetOf(box)) & box.size;
   }
 }
 
 class ResultsViewState extends State<ResultsView> {
-  final _expandedEntries = <int>{};
   final _scroll = ScrollController(keepScrollOffset: false);
   late List<_Row> _rows = _rowsFor(widget.result);
 
@@ -66,7 +63,6 @@ class ResultsViewState extends State<ResultsView> {
   void didUpdateWidget(ResultsView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.result, widget.result)) {
-      _expandedEntries.clear();
       _rows = _rowsFor(widget.result);
     }
   }
@@ -79,13 +75,9 @@ class ResultsViewState extends State<ResultsView> {
 
   void focusFirst() => _goTo(0);
 
-  void speakHeadword() {
+  void speakHeadword([int index = 0]) {
     if (_rows.isEmpty) return;
-    final row = _rows.firstWhere(
-      (row) => row.focus?.hasFocus ?? false,
-      orElse: () => _rows.first,
-    );
-    speakWord(context, row.group.headword, widget.result.language);
+    speakWord(context, _rows[index].group.headword, widget.result.language);
   }
 
   void _reveal(_Row row) {
@@ -97,18 +89,11 @@ class ResultsViewState extends State<ResultsView> {
     if (bounds.height > height && row.group.entries.first == row.entry) {
       final tile = row.tile?.context?.findRenderObject();
       if (tile != null) {
-        final top = RenderAbstractViewport.of(tile)
-            .getOffsetToReveal(tile, 0)
-            .offset;
+        final top = scrollOffsetOf(tile);
         if (top + tile.paintBounds.height > start + height) start = top;
       }
     }
-    final end = bounds.bottom - height;
-    if (start < position.pixels || end > start) {
-      position.moveTo(start);
-    } else if (end > position.pixels) {
-      position.moveTo(end);
-    }
+    reveal(position, start, bounds.bottom);
   }
 
   Future<void> _goTo(int index) async {
@@ -122,13 +107,11 @@ class ResultsViewState extends State<ResultsView> {
       final position = _scroll.position;
       final before = index == 0 ? null : rows[index - 1].bounds;
       final after = rows.elementAtOrNull(index + 1)?.bounds;
-      final target =
-          before?.bottom ??
-          (after != null
-              ? after.top - position.viewportDimension
-              : index == 0
-              ? 0.0
-              : position.maxScrollExtent);
+      final target = switch ((before, after)) {
+        (Rect(:final bottom), _) => bottom,
+        (_, Rect(:final top)) => top - position.viewportDimension,
+        _ => index == 0 ? 0.0 : position.maxScrollExtent,
+      };
       final offset = target.clamp(0.0, position.maxScrollExtent);
       if (offset == position.pixels) return;
       position.jumpTo(offset);
@@ -179,6 +162,7 @@ class ResultsViewState extends State<ResultsView> {
     final row = _rows[index];
     final language = widget.result.language;
     final translation = row.entry.text(language.other);
+    void headword() => speakHeadword(index);
     return {
       const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
           _goTo(index + 1),
@@ -189,7 +173,8 @@ class ResultsViewState extends State<ResultsView> {
           _goTo(_rows.length - 1),
       const SingleActivator(LogicalKeyboardKey.pageUp): () => _page(index, -1),
       const SingleActivator(LogicalKeyboardKey.pageDown): () => _page(index, 1),
-      const PressOnce(LogicalKeyboardKey.keyP): speakHeadword,
+      const PressOnce(LogicalKeyboardKey.keyP): headword,
+      const PressOnce(LogicalKeyboardKey.keyP, alt: true): headword,
       const PressOnce(LogicalKeyboardKey.keyP, shift: true): () =>
           speakWord(context, translation, language.other),
       const PressOnce(LogicalKeyboardKey.keyL): () =>
@@ -200,11 +185,7 @@ class ResultsViewState extends State<ResultsView> {
   }
 
   void _setExpanded(_Row row, bool expanded) {
-    if (expanded) {
-      _expandedEntries.add(row.entry.id);
-    } else {
-      _expandedEntries.remove(row.entry.id);
-    }
+    row.expanded = expanded;
     if (!isLinuxDesktop) return;
     row.tile?.requestFocus();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -264,7 +245,7 @@ class ResultsViewState extends State<ResultsView> {
           entry: row.entry,
           language: result.language,
           onLookUp: widget.onLookUp,
-          initiallyExpanded: _expandedEntries.contains(row.entry.id),
+          initiallyExpanded: row.expanded,
           onExpansionChanged: (expanded) => _setExpanded(row, expanded),
         );
         final item = Column(
@@ -395,8 +376,7 @@ class _TranslationRow extends StatelessWidget {
         _EntryDetails(entry: entry, language: language, onLookUp: onLookUp),
       ],
     );
-    if (!isLinuxDesktop) return tile;
-    return FocusOutline(focused: Focus.of(context).hasFocus, child: tile);
+    return isLinuxDesktop ? focusInside(tile) : tile;
   }
 }
 
@@ -485,7 +465,6 @@ Future<bool> _copy(String text) async {
   }
 }
 
-/// Copies [text], unless the mouse selected some other.
 Future<void> copyText(BuildContext context, String text) async {
   final selected = primaryFocus?.context
       ?.findAncestorStateOfType<EditableTextState>();

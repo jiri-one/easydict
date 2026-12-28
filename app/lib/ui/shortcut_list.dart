@@ -89,31 +89,18 @@ class ShortcutTable extends StatelessWidget {
         (match) => 'acdeeinorstuuyz'['áčďéěíňóřšťúůýž'.indexOf(match[0]!)],
       );
 
-  Iterable<(String, String)> _matches(AppLocalizations l10n) sync* {
-    final words = _fold(query.trim()).split(RegExp(r'\s+'));
-    var section = '';
-    var pending = false;
-    for (final (label, keys) in shortcutEntries(l10n)) {
-      if (keys.isEmpty) {
-        section = label;
-        pending = true;
-        continue;
-      }
-      final text = _fold('$section $label $keys');
-      if (!words.every(text.contains)) continue;
-      if (pending) {
-        yield (section, '');
-        pending = false;
-      }
-      yield (label, keys);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final rows = _matches(l10n).toList();
-    if (rows.isEmpty) return Text(l10n.noShortcutFound);
+    final words = _fold(query.trim()).split(RegExp(r'\s+'));
+    final sections = shortcutSections(l10n)
+      ..forEach(
+        (title, entries) => entries.removeWhere(
+          (label, keys) => !words.every(_fold('$title $label $keys').contains),
+        ),
+      )
+      ..removeWhere((_, entries) => entries.isEmpty);
+    if (sections.isEmpty) return Text(l10n.noShortcutFound);
     const bold = TextStyle(fontWeight: FontWeight.bold);
     return LayoutBuilder(
       builder: (context, box) {
@@ -123,13 +110,13 @@ class ShortcutTable extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (query.trim().isEmpty) Text(l10n.keysLettersNote),
-            for (final (label, keys) in rows)
-              if (keys.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 18, bottom: 6),
-                  child: Text(label, style: bold),
-                )
-              else
+            for (final MapEntry(key: title, value: entries)
+                in sections.entries) ...[
+              Padding(
+                padding: const EdgeInsets.only(top: 18, bottom: 6),
+                child: Text(title, style: bold),
+              ),
+              for (final MapEntry(key: label, value: keys) in entries.entries)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 5),
                   child: narrow
@@ -149,6 +136,7 @@ class ShortcutTable extends StatelessWidget {
                           ],
                         ),
                 ),
+            ],
           ],
         );
       },

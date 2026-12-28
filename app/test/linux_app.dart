@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:easydict/app.dart';
 import 'package:easydict/desktop_font.dart';
 import 'package:easydict/l10n/app_localizations.dart';
@@ -28,6 +30,7 @@ extension App on WidgetTester {
     Widget page, {
     required Size size,
     double textScale = 1,
+    String? fontFamily,
     String language = 'en',
     Brightness brightness = Brightness.light,
   }) async {
@@ -40,7 +43,7 @@ extension App on WidgetTester {
     await pumpWidget(
       MaterialApp(
         navigatorKey: navigator,
-        theme: appTheme(brightness),
+        theme: appTheme(brightness, fontFamily: fontFamily),
         locale: Locale(language),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -53,6 +56,23 @@ extension App on WidgetTester {
     );
     await pumpAndSettle();
     return AppLocalizations.delegate.load(Locale(language));
+  }
+
+  void onCopy(ValueChanged<String> copied) => binding.defaultBinaryMessenger
+      .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied(call.arguments['text']);
+        }
+        return null;
+      });
+
+  Future<void> selectWithMouse(Rect box) async {
+    await dragFrom(
+      box.centerLeft + const Offset(1, 0),
+      Offset(box.width - 2, 0),
+      kind: PointerDeviceKind.mouse,
+    );
+    await pumpAndSettle();
   }
 
   Future<void> pressKey(

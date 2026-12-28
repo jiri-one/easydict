@@ -134,8 +134,13 @@ void main() {
         .trim()
         .split('\n');
     expect(rows, [
-      for (final (label, keys) in shortcutEntries(english))
-        keys.isEmpty ? '| **$label** | |' : '| $keys | $label |',
+      for (final MapEntry(key: title, value: entries) in shortcutSections(
+        english,
+      ).entries) ...[
+        '| **$title** | |',
+        for (final MapEntry(key: label, value: keys) in entries.entries)
+          '| $keys | $label |',
+      ],
     ]);
   });
 

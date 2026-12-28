@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:easydict/app.dart';
 import 'package:easydict/data/dictionary.dart';
 import 'package:easydict/l10n/app_localizations.dart';
 import 'package:easydict/settings.dart';
@@ -15,10 +14,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_dictionary.dart';
 import 'fake_translation.dart';
+import 'linux_app.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final linux = TargetPlatformVariant.only(TargetPlatform.linux);
   const family = 'Header test';
   final field = find.byType(TextField);
   final header = find.byType(LinuxHeaderBar);
@@ -46,32 +45,17 @@ void main() {
     double scale = 24 / 14,
   }) async {
     SharedPreferences.setMockInitialValues({});
-    final locale = Locale(language);
-    final key = GlobalKey<NavigatorState>();
-    tester.view.physicalSize = const Size(1249, 866);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorKey: key,
-        locale: locale,
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: appTheme(Brightness.light, fontFamily: family),
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(scale)),
-          child: LinuxWindowFrame(navigatorKey: key, child: child!),
-        ),
-        home: HomePage(
-          dictionary: FakeDictionary('x'),
-          settings: await Settings.load(),
-          translation: TranslationController(FakeTranslation()),
-        ),
+    return tester.startApp(
+      HomePage(
+        dictionary: FakeDictionary('x'),
+        settings: await Settings.load(),
+        translation: TranslationController(FakeTranslation()),
       ),
+      size: const Size(1249, 866),
+      language: language,
+      textScale: scale,
+      fontFamily: family,
     );
-    await tester.pumpAndSettle();
-    return AppLocalizations.delegate.load(locale);
   }
 
   for (final language in ['cs', 'en']) {
@@ -190,19 +174,15 @@ void main() {
         find.text(l10n.translateText),
         find.text(l10n.dictionary),
       ]) {
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pumpAndSettle();
+        await tester.pressKey(tab);
         expect(find.descendant(of: focused, matching: control), findsOneWidget);
       }
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
       final focus = FocusManager.instance.primaryFocus;
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
+      await tester.pressKey(enter);
       expect(FocusManager.instance.primaryFocus, focus);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
+      await tester.pressKey(tab);
+      await tester.pressKey(enter);
       expect(find.text(l10n.translationHint), findsOneWidget);
     },
     variant: linux,

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show PointerDeviceKind;
 
 import 'package:easydict/data/dictionary.dart';
 import 'package:easydict/l10n/app_localizations.dart';
@@ -107,6 +106,39 @@ void main() {
   }
 
   for (final size in [const Size(1249, 866), const Size(480, 800)]) {
+    testWidgets(
+      'An existing result keeps focus on its Edit action after Help at $size',
+      (tester) async {
+        await start(tester, size, 'one two three');
+        await tester.pressKey(right);
+        await tester.pressKey(tab);
+        expectButton(tester, l10n.edit);
+        final previous = primaryFocus;
+        await tester.pressKey(LogicalKeyboardKey.f1);
+        expect(find.byType(HelpPage), findsOneWidget);
+        await tester.pressKey(esc);
+        expect(primaryFocus, same(previous));
+        expectButton(tester, l10n.edit);
+        await tester.pressKey(tab, modifier: shift);
+        await checkWord(tester, 'two');
+      },
+      variant: linux,
+    );
+
+    testWidgets('Enter on Show full text focuses word zero at $size', (
+      tester,
+    ) async {
+      final original = List.generate(300, (i) => 'word$i').join(' ');
+      await start(tester, size, original);
+      await tester.pressKey(right);
+      await tester.pressKey(tab);
+      await tester.pressKey(tab);
+      await tester.pressKey(tab);
+      expectButton(tester, l10n.showFullText);
+      await tester.pressKey(enter);
+      await checkWord(tester, 'word0');
+    }, variant: linux);
+
     testWidgets('Only arrows repeat through a translation at $size', (
       tester,
     ) async {
@@ -320,15 +352,7 @@ void main() {
       'Mouse selection keeps Ctrl+C and the next arrow resumes words at $size',
       (tester) async {
         String? copied;
-        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          (call) async {
-            if (call.method == 'Clipboard.setData') {
-              copied = call.arguments['text'];
-            }
-            return null;
-          },
-        );
+        tester.onCopy((text) => copied = text);
         const text = 'Hello there';
         await start(tester, size, text);
         await tester.pressKey(LogicalKeyboardKey.keyC, modifier: ctrl);
@@ -336,15 +360,7 @@ void main() {
         expect(find.text(l10n.copied), findsOneWidget);
         await tester.pump(const Duration(seconds: 5));
         final box = wordBox(tester, text, 'Hello');
-        final gesture = await tester.startGesture(
-          box.centerLeft + const Offset(1, 0),
-          kind: PointerDeviceKind.mouse,
-        );
-        await tester.pump();
-        await gesture.moveTo(box.centerRight - const Offset(1, 0));
-        await tester.pump();
-        await gesture.up();
-        await tester.pumpAndSettle();
+        await tester.selectWithMouse(box);
         await tester.pressKey(LogicalKeyboardKey.keyC, modifier: ctrl);
         expect(copied, 'Hello');
         await tester.pressKey(right);

@@ -1,8 +1,7 @@
 import 'dart:math';
 import 'dart:ui' show BoxHeightStyle;
 
-import 'package:flutter/rendering.dart'
-    show RenderAbstractViewport, RenderParagraph;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -439,31 +438,20 @@ class _Passage {
   Widget build(
     BuildContext context,
     TextStyle? style,
-    ValueChanged<_Word> onWord, [
-    _Word? current,
-  ]) {
-    final richText = RichText(
+    ValueChanged<_Word> onWord,
+  ) => GestureDetector(
+    onTapUp: (details) {
+      final word = _wordAt(details.localPosition);
+      if (word != null && word.text.isNotEmpty) onWord(word);
+    },
+    child: RichText(
       key: key,
       text: TextSpan(text: text, style: style),
       textScaler: MediaQuery.textScalerOf(context),
       selectionRegistrar: SelectionContainer.maybeOf(context),
       selectionColor: DefaultSelectionStyle.of(context).selectionColor,
-    );
-    return GestureDetector(
-      onTapUp: (details) {
-        final word = _wordAt(details.localPosition);
-        if (word != null && word.text.isNotEmpty) onWord(word);
-      },
-      child: isLinuxDesktop
-          ? CustomPaint(
-              foregroundPainter: current?.passage == this
-                  ? _Inverse(current!)
-                  : null,
-              child: richText,
-            )
-          : richText,
-    );
-  }
+    ),
+  );
 
   _Word? next(TextRange? from, int direction) {
     var offset = direction > 0
@@ -486,7 +474,7 @@ class _Word {
   final _Passage passage;
   final TextRange range;
 
-  String get text => Lookup.clean(range.textInside(passage.text));
+  late final text = Lookup.clean(range.textInside(passage.text));
 
   Iterable<Rect> get boxes => passage.paragraph
       .getBoxesForSelection(
@@ -495,13 +483,9 @@ class _Word {
       )
       .map((box) => box.toRect());
 
-  Rect get bounds {
-    final paragraph = passage.paragraph;
-    final top = RenderAbstractViewport.of(paragraph)
-        .getOffsetToReveal(paragraph, 0)
-        .offset;
-    return boxes.reduce((a, b) => a.expandToInclude(b)).translate(0, top);
-  }
+  Rect get bounds => boxes
+      .reduce((a, b) => a.expandToInclude(b))
+      .translate(0, scrollOffsetOf(passage.paragraph));
 }
 
 // Changing the text spans during a drag would reset Flutter's selection.
@@ -597,15 +581,9 @@ class _WordsState extends State<_Words> {
       Scrollable.of(_source.key.currentContext!).position;
 
   void _reveal() {
-    if (!widget.focus.hasPrimaryFocus || _current == null || _selecting) return;
+    if (!_showCursor || _current == null) return;
     final bounds = _current!.bounds;
-    final position = _scroll;
-    if (bounds.top < position.pixels ||
-        bounds.height > position.viewportDimension) {
-      position.moveTo(bounds.top);
-    } else if (bounds.bottom > position.pixels + position.viewportDimension) {
-      position.moveTo(bounds.bottom - position.viewportDimension);
-    }
+    reveal(_scroll, bounds.top, bounds.bottom);
   }
 
   _Word? _vertical(int direction, {bool page = false}) {
@@ -652,20 +630,22 @@ class _WordsState extends State<_Words> {
   }
 
   void _lookUp(_Word? word) {
-    if (word == null || word.text.isEmpty) return;
+    if (word == null) return;
     _current = word;
     widget.onLookUp(word.text, word.passage.language);
   }
 
+  bool get _showCursor => widget.focus.hasPrimaryFocus && !_selecting;
+
   Widget _paragraph(_Passage passage) => SliverToBoxAdapter(
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Builder(
-        builder: (context) => passage.build(
-          context,
-          widget.style,
-          _lookUp,
-          widget.focus.hasPrimaryFocus && !_selecting ? _current : null,
+      child: CustomPaint(
+        foregroundPainter: _showCursor && _current?.passage == passage
+            ? _Inverse(_current!)
+            : null,
+        child: Builder(
+          builder: (context) => passage.build(context, widget.style, _lookUp),
         ),
       ),
     ),
@@ -709,8 +689,7 @@ class _WordsState extends State<_Words> {
           return false;
         },
         child: FocusOutline(
-          focused:
-              widget.focus.hasPrimaryFocus && !_selecting && _current == null,
+          focused: _showCursor && _current == null,
           child: widget.scrollView(
             _paragraph(_source),
             _paragraph(_translation),

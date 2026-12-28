@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show PointerDeviceKind;
 
 import 'package:easydict/data/dictionary.dart';
 import 'package:easydict/l10n/app_localizations.dart';
@@ -148,27 +147,12 @@ void main() {
       tester,
     ) async {
       String? copied;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          if (call.method == 'Clipboard.setData') {
-            copied = call.arguments['text'];
-          }
-          return null;
-        },
-      );
+      tester.onCopy((text) => copied = text);
       await start(tester, size);
       await tester.pressKey(down);
       await tester.pressKey(enter);
       final word = find.widgetWithText(SelectableText, 'word').last;
-      final rect = tester.getRect(word);
-      final gesture = await tester.startGesture(
-        rect.centerLeft + const Offset(1, 0),
-        kind: PointerDeviceKind.mouse,
-      );
-      await gesture.moveTo(rect.centerRight - const Offset(1, 0));
-      await gesture.up();
-      await tester.pumpAndSettle();
+      await tester.selectWithMouse(tester.getRect(word));
       await tester.pressKey(LogicalKeyboardKey.keyC, modifier: ctrl);
       expect(copied, 'word');
       expect(find.text(l10n.copied), findsNothing);
@@ -362,16 +346,10 @@ void main() {
     ) async {
       String? copied;
       var fail = false;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          if (call.method == 'Clipboard.setData') {
-            if (fail) throw PlatformException(code: 'clipboard');
-            copied = call.arguments['text'];
-          }
-          return null;
-        },
-      );
+      tester.onCopy((text) {
+        if (fail) throw PlatformException(code: 'clipboard');
+        copied = text;
+      });
       await start(tester, size);
       await tester.pressKey(LogicalKeyboardKey.keyP);
       await tester.pressKey(keyL);

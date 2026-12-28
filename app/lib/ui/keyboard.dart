@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:material_ui/material_ui.dart';
 
 import '../desktop_font.dart';
@@ -7,9 +8,17 @@ class PressOnce extends SingleActivator {
     : super(includeRepeats: false);
 }
 
-bool get editingText =>
-    primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() !=
-    null;
+double scrollOffsetOf(RenderObject object) =>
+    RenderAbstractViewport.of(object).getOffsetToReveal(object, 0).offset;
+
+void reveal(ScrollPosition position, double top, double bottom) {
+  final end = bottom - position.viewportDimension;
+  if (top < position.pixels || end > top) {
+    position.moveTo(top);
+  } else if (end > position.pixels) {
+    position.moveTo(end);
+  }
+}
 
 /// Two rings, because the outer one disappears on a filled control.
 class FocusOutline extends StatelessWidget {
@@ -74,16 +83,14 @@ Widget buttonFocus(
   child: child!,
 );
 
-Widget focusAround(Widget child) {
-  if (!isLinuxDesktop) return child;
-  return Focus(
-    canRequestFocus: false,
-    child: Builder(
-      builder: (context) =>
-          FocusOutline(focused: Focus.of(context).hasFocus, child: child),
-    ),
-  );
-}
+Widget focusInside(Widget child) => Builder(
+  builder: (context) =>
+      FocusOutline(focused: Focus.isAt(context), child: child),
+);
+
+Widget focusAround(Widget child) => isLinuxDesktop
+    ? Focus(canRequestFocus: false, child: focusInside(child))
+    : child;
 
 /// [Tooltip] can't appear without animation.
 Widget desktopTooltip(String label, {String? keys, required Widget child}) {
@@ -125,13 +132,10 @@ Widget desktopTooltip(String label, {String? keys, required Widget child}) {
 Widget segmentLabel(String label, {String? keys}) {
   final text = Text(label, textAlign: TextAlign.center);
   if (!isLinuxDesktop) return text;
-  final child = Builder(
-    builder: (context) => FocusOutline(
-      focused: Focus.of(context).hasFocus,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-        child: text,
-      ),
+  final child = focusInside(
+    Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      child: text,
     ),
   );
   return keys == null ? child : desktopTooltip(label, keys: keys, child: child);

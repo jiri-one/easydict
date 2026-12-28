@@ -17,14 +17,7 @@ Widget desktopMenu<T>({
   constraints: const BoxConstraints(minWidth: 160, maxWidth: 460),
   itemBuilder: (_) => items,
   onSelected: onSelected,
-  child: desktopTooltip(
-    tooltip,
-    keys: keys,
-    child: Builder(
-      builder: (context) =>
-          FocusOutline(focused: Focus.of(context).hasFocus, child: child),
-    ),
-  ),
+  child: desktopTooltip(tooltip, keys: keys, child: focusInside(child)),
 );
 
 class DesktopMenuItem<T> extends PopupMenuEntry<T> {

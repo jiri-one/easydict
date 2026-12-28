@@ -42,23 +42,24 @@ class _LinuxWindowFrameState extends State<LinuxWindowFrame>
     super.dispose();
   }
 
+  bool get _typing =>
+      primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() !=
+      null;
+
   KeyEventResult _keyEvent(KeyEvent event) {
     final key = event.logicalKey;
     if (event is KeyDownEvent && key == LogicalKeyboardKey.escape) {
       // RawTooltip would consume the first Escape.
       Tooltip.dismissAllToolTips();
     }
-    final once =
-        key == LogicalKeyboardKey.escape ||
-        !editingText &&
-            {
-              LogicalKeyboardKey.enter,
-              LogicalKeyboardKey.numpadEnter,
-              LogicalKeyboardKey.space,
-            }.contains(key);
-    return event is KeyRepeatEvent && once
-        ? KeyEventResult.handled
-        : KeyEventResult.ignored;
+    if (event is! KeyRepeatEvent) return KeyEventResult.ignored;
+    return switch (key) {
+      LogicalKeyboardKey.escape => KeyEventResult.handled,
+      LogicalKeyboardKey.enter ||
+      LogicalKeyboardKey.numpadEnter ||
+      LogicalKeyboardKey.space when !_typing => KeyEventResult.handled,
+      _ => KeyEventResult.ignored,
+    };
   }
 
   @override
@@ -73,13 +74,9 @@ class _LinuxWindowFrameState extends State<LinuxWindowFrame>
   @override
   void onWindowLeaveFullScreen() => setState(() => _fullscreen = false);
 
-  void _back({bool closeWindow = false}) {
+  Future<void> _backOrClose() async {
     final navigator = widget.navigatorKey.currentState;
-    if (navigator != null && navigator.canPop()) {
-      navigator.maybePop();
-    } else if (closeWindow) {
-      windowManager.close();
-    }
+    if (await navigator?.maybePop() != true) await windowManager.close();
   }
 
   @override
@@ -89,10 +86,10 @@ class _LinuxWindowFrameState extends State<LinuxWindowFrame>
       bindings: {
         const PressOnce(LogicalKeyboardKey.keyQ, control: true):
             windowManager.close,
-        const PressOnce(LogicalKeyboardKey.keyW, control: true): () =>
-            _back(closeWindow: true),
-        const PressOnce(LogicalKeyboardKey.arrowLeft, alt: true): _back,
-        const SingleActivator(LogicalKeyboardKey.escape): _back,
+        const PressOnce(LogicalKeyboardKey.keyW, control: true): _backOrClose,
+        const PressOnce(LogicalKeyboardKey.arrowLeft, alt: true): _backOrClose,
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            widget.navigatorKey.currentState?.maybePop(),
       },
       child: DragToResizeArea(
         resizeEdgeSize: 4,
@@ -255,26 +252,21 @@ class LinuxHeaderBar extends StatelessWidget {
     final gap = compact ? 4.0 : 12.0;
     final dragWidth = compact ? 16.0 : 24.0;
     final room = box.maxWidth - 3 * buttonWidth - menuWidth - gap - dragWidth;
-    final tabs = onSwitch == null
-        ? null
-        : _Tabs(translator: translator, onSwitch: onSwitch!);
-    final (dictionary, translation) = _Tabs.widths(context);
-    final tabWidth = tabs == null ? 0.0 : dictionary + translation;
+    final (tabs, tabWidth) = _tabs(context);
     final tabsBelow = tabWidth > room;
     final available = room - (tabsBelow ? 0 : tabWidth) - flagWidth;
     final widths = picker.widths(context);
     final optionsBelow = available < widths.collapsed;
+    final expanded = available >= widths.expanded;
     final options = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: available >= widths.expanded
-                  ? widths.expanded
-                  : widths.collapsed,
+              maxWidth: expanded ? widths.expanded : widths.collapsed,
             ),
-            child: picker,
+            child: expanded ? picker.segments() : picker.dropdown(context),
           ),
         ),
         if (language != null)
@@ -360,33 +352,18 @@ class LinuxHeaderBar extends StatelessWidget {
       ),
     );
   }
-}
 
-class _Tabs extends StatelessWidget {
-  const _Tabs({required this.translator, required this.onSwitch});
-
-  final bool translator;
-  final VoidCallback onSwitch;
-
-  static TextStyle _style(BuildContext context) =>
-      Theme.of(context).textTheme.titleMedium!
-          .copyWith(fontWeight: FontWeight.bold, height: 1.1);
-
-  static (double, double) widths(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    double width(String label) =>
-        labelWidth(context, label, _style(context)) + 28;
-    return (width(l10n.dictionary), width(l10n.translateText));
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  (Widget?, double) _tabs(BuildContext context) {
+    if (onSwitch == null) return (null, 0.0);
     final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     const radius = BorderRadius.all(Radius.circular(7));
-    final (dictionary, translation) = widths(context);
-    final narrow =
-        MediaQuery.sizeOf(context).width < dictionary + translation + 16;
+    final style = Theme.of(context).textTheme.titleMedium!
+        .copyWith(fontWeight: FontWeight.bold, height: 1.1);
+    final dictionary = labelWidth(context, l10n.dictionary, style) + 28;
+    final translation = labelWidth(context, l10n.translateText, style) + 28;
+    final width = dictionary + translation;
+    final narrow = MediaQuery.sizeOf(context).width < width + 16;
     Widget tab(String label, double width, bool selected) => Expanded(
       flex: narrow ? 1 : width.toInt(),
       child: desktopTooltip(
@@ -409,7 +386,7 @@ class _Tabs extends StatelessWidget {
                     vertical: 2,
                   ),
                   shape: const RoundedRectangleBorder(),
-                  textStyle: _style(context),
+                  textStyle: style,
                 ).copyWith(
                   backgroundBuilder: (context, states, child) => Padding(
                     padding: const EdgeInsets.all(4),
@@ -421,7 +398,7 @@ class _Tabs extends StatelessWidget {
         ),
       ),
     );
-    return DecoratedBox(
+    final tabs = DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
         borderRadius: radius,
@@ -440,5 +417,6 @@ class _Tabs extends StatelessWidget {
         ),
       ),
     );
+    return (tabs, width);
   }
 }
