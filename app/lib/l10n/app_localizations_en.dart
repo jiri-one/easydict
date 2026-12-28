@@ -119,7 +119,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpTranslation =>
-      'Type or paste your text and choose Translate. EasyDict detects the language, or you can choose it yourself. Tap a word in either text to look it up, then use Back to return to the translation.';
+      'Type or paste your text and choose Translate. EasyDict detects the language, or you can choose it yourself. Tap a word in either text to look it up. To return to the translation, use Back or choose Text translation again.';
 
   @override
   String get helpTranslationDesktop =>
@@ -294,6 +294,107 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get helpShortcuts =>
       'Ctrl+F or Ctrl+L · Focus the search field\n↓ from the search field · Go to the results\nTab or Shift+Tab · Move between controls\nEnter · Activate the focused control\nAlt+1, 2 or 3 · Change the search mode\nAlt+L · Switch the search language\nAlt+T · Switch between dictionary and translator\nCtrl+Enter · Translate the text\nF10 · Open the menu\nCtrl+, · Open settings\nF1 or Ctrl+? · Open help\nEsc · Clear the search or go back\nEsc in the translator · Cancel the translation or clear the text\nAlt+← · Go back or close the window\nCtrl+W · Go back or close the window\nCtrl+Q · Close the window';
+
+  @override
+  String get menu => 'Menu';
+
+  @override
+  String get filterShortcuts => 'Search shortcuts';
+
+  @override
+  String get noShortcutFound => 'No shortcut matches.';
+
+  @override
+  String get keysLettersNote =>
+      'Letters without Ctrl or Alt work when you are not typing in a text field.';
+
+  @override
+  String get keysEverywhere => 'Everywhere';
+
+  @override
+  String get keysSwitchMode =>
+      'Switch between the dictionary and text translation';
+
+  @override
+  String get keysMenu => 'Open the menu';
+
+  @override
+  String get keysSettings => 'Open settings';
+
+  @override
+  String get keysHelp => 'Open help';
+
+  @override
+  String get keysList => 'Show keyboard shortcuts';
+
+  @override
+  String get keysNextControl => 'Go to the next or previous control';
+
+  @override
+  String get keysActivate => 'Use the focused control';
+
+  @override
+  String get keysBack => 'Go back or close the window';
+
+  @override
+  String get keysSearchField => 'Go to the search field';
+
+  @override
+  String get keysClearSearch => 'Clear the search';
+
+  @override
+  String get keysSearchMode => 'Change the search mode';
+
+  @override
+  String get keysSearchLanguage => 'Switch the search language';
+
+  @override
+  String get keysResults => 'Go to the results';
+
+  @override
+  String get keysChooseTranslation => 'Choose a translation';
+
+  @override
+  String get keysDetails => 'Show or hide its details';
+
+  @override
+  String get keysSpeakWord => 'Pronounce the word';
+
+  @override
+  String get keysSpeakTranslation => 'Pronounce the translation';
+
+  @override
+  String get keysLookUpTranslation =>
+      'Look up the translation in the other language';
+
+  @override
+  String get keysCopyTranslation => 'Copy the translation';
+
+  @override
+  String get keysTranslate => 'Translate the text';
+
+  @override
+  String get keysSourceLanguage => 'Change the source language';
+
+  @override
+  String get keysChooseWord => 'Choose a word in the text or its translation';
+
+  @override
+  String get keysLookUpWord => 'Look up the word in the dictionary';
+
+  @override
+  String get keysReturnToTranslation =>
+      'Return from the word to the translation';
+
+  @override
+  String get keysEditText => 'Edit the text';
+
+  @override
+  String get keysNewText => 'Start a new text';
+
+  @override
+  String get keysEscapeTranslation =>
+      'Cancel the translation, go back to the text or clear it';
 
   @override
   String get helpTipsAndroid =>

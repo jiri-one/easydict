@@ -296,7 +296,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpTranslation.
   ///
   /// In en, this message translates to:
-  /// **'Type or paste your text and choose Translate. EasyDict detects the language, or you can choose it yourself. Tap a word in either text to look it up, then use Back to return to the translation.'**
+  /// **'Type or paste your text and choose Translate. EasyDict detects the language, or you can choose it yourself. Tap a word in either text to look it up. To return to the translation, use Back or choose Text translation again.'**
   String get helpTranslation;
 
   /// No description provided for @helpTranslationDesktop.
@@ -574,6 +574,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ctrl+F or Ctrl+L · Focus the search field\n↓ from the search field · Go to the results\nTab or Shift+Tab · Move between controls\nEnter · Activate the focused control\nAlt+1, 2 or 3 · Change the search mode\nAlt+L · Switch the search language\nAlt+T · Switch between dictionary and translator\nCtrl+Enter · Translate the text\nF10 · Open the menu\nCtrl+, · Open settings\nF1 or Ctrl+? · Open help\nEsc · Clear the search or go back\nEsc in the translator · Cancel the translation or clear the text\nAlt+← · Go back or close the window\nCtrl+W · Go back or close the window\nCtrl+Q · Close the window'**
   String get helpShortcuts;
+
+  /// No description provided for @menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get menu;
+
+  /// No description provided for @filterShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Search shortcuts'**
+  String get filterShortcuts;
+
+  /// No description provided for @noShortcutFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No shortcut matches.'**
+  String get noShortcutFound;
+
+  /// No description provided for @keysLettersNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Letters without Ctrl or Alt work when you are not typing in a text field.'**
+  String get keysLettersNote;
+
+  /// No description provided for @keysEverywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Everywhere'**
+  String get keysEverywhere;
+
+  /// No description provided for @keysSwitchMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch between the dictionary and text translation'**
+  String get keysSwitchMode;
+
+  /// No description provided for @keysMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the menu'**
+  String get keysMenu;
+
+  /// No description provided for @keysSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get keysSettings;
+
+  /// No description provided for @keysHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open help'**
+  String get keysHelp;
+
+  /// No description provided for @keysList.
+  ///
+  /// In en, this message translates to:
+  /// **'Show keyboard shortcuts'**
+  String get keysList;
+
+  /// No description provided for @keysNextControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the next or previous control'**
+  String get keysNextControl;
+
+  /// No description provided for @keysActivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the focused control'**
+  String get keysActivate;
+
+  /// No description provided for @keysBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back or close the window'**
+  String get keysBack;
+
+  /// No description provided for @keysSearchField.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the search field'**
+  String get keysSearchField;
+
+  /// No description provided for @keysClearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the search'**
+  String get keysClearSearch;
+
+  /// No description provided for @keysSearchMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the search mode'**
+  String get keysSearchMode;
+
+  /// No description provided for @keysSearchLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch the search language'**
+  String get keysSearchLanguage;
+
+  /// No description provided for @keysResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the results'**
+  String get keysResults;
+
+  /// No description provided for @keysChooseTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a translation'**
+  String get keysChooseTranslation;
+
+  /// No description provided for @keysDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Show or hide its details'**
+  String get keysDetails;
+
+  /// No description provided for @keysSpeakWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronounce the word'**
+  String get keysSpeakWord;
+
+  /// No description provided for @keysSpeakTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronounce the translation'**
+  String get keysSpeakTranslation;
+
+  /// No description provided for @keysLookUpTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up the translation in the other language'**
+  String get keysLookUpTranslation;
+
+  /// No description provided for @keysCopyTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the translation'**
+  String get keysCopyTranslation;
+
+  /// No description provided for @keysTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate the text'**
+  String get keysTranslate;
+
+  /// No description provided for @keysSourceLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the source language'**
+  String get keysSourceLanguage;
+
+  /// No description provided for @keysChooseWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a word in the text or its translation'**
+  String get keysChooseWord;
+
+  /// No description provided for @keysLookUpWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up the word in the dictionary'**
+  String get keysLookUpWord;
+
+  /// No description provided for @keysReturnToTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Return from the word to the translation'**
+  String get keysReturnToTranslation;
+
+  /// No description provided for @keysEditText.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the text'**
+  String get keysEditText;
+
+  /// No description provided for @keysNewText.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new text'**
+  String get keysNewText;
+
+  /// No description provided for @keysEscapeTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the translation, go back to the text or clear it'**
+  String get keysEscapeTranslation;
 
   /// No description provided for @helpTipsAndroid.
   ///

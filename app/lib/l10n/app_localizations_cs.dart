@@ -119,7 +119,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get helpTranslation =>
-      'Napište nebo vložte text a zvolte Přeložit. EasyDict jazyk rozpozná, nebo ho můžete vybrat sami. Klepnutím na slovo v původním textu i v překladu ho vyhledáte ve slovníku. Tlačítkem Zpět se vrátíte k překladu.';
+      'Napište nebo vložte text a zvolte Přeložit. EasyDict jazyk rozpozná, nebo ho můžete vybrat sami. Klepnutím na slovo v původním textu i v překladu ho vyhledáte ve slovníku. K překladu se vrátíte tlačítkem Zpět nebo znovu přes Překlad textu.';
 
   @override
   String get helpTranslationDesktop =>
@@ -295,6 +295,105 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String get helpShortcuts =>
       'Ctrl+F nebo Ctrl+L · Přejít do vyhledávacího pole\n↓ z vyhledávacího pole · Přejít na výsledky\nTab nebo Shift+Tab · Přejít na další nebo předchozí prvek\nEnter · Použít vybraný prvek\nAlt+1, 2 nebo 3 · Změnit režim hledání\nAlt+L · Přepnout jazyk hledání\nAlt+T · Přepnout mezi slovníkem a překladem textu\nCtrl+Enter · Přeložit text\nF10 · Otevřít nabídku\nCtrl+, · Otevřít nastavení\nF1 nebo Ctrl+? · Otevřít nápovědu\nEsc · Smazat hledání nebo se vrátit\nEsc v překladači · Zrušit překlad nebo smazat text\nAlt+← · Vrátit se nebo zavřít okno\nCtrl+W · Vrátit se nebo zavřít okno\nCtrl+Q · Zavřít okno';
+
+  @override
+  String get menu => 'Nabídka';
+
+  @override
+  String get filterShortcuts => 'Hledat zkratku';
+
+  @override
+  String get noShortcutFound => 'Žádná zkratka neodpovídá.';
+
+  @override
+  String get keysLettersNote =>
+      'Písmena bez Ctrl a Alt fungují, když zrovna nepíšete do textového pole.';
+
+  @override
+  String get keysEverywhere => 'Všude';
+
+  @override
+  String get keysSwitchMode => 'Přepnout mezi slovníkem a překladem textu';
+
+  @override
+  String get keysMenu => 'Otevřít nabídku';
+
+  @override
+  String get keysSettings => 'Otevřít nastavení';
+
+  @override
+  String get keysHelp => 'Otevřít nápovědu';
+
+  @override
+  String get keysList => 'Zobrazit klávesové zkratky';
+
+  @override
+  String get keysNextControl => 'Přejít na další nebo předchozí prvek';
+
+  @override
+  String get keysActivate => 'Použít vybraný prvek';
+
+  @override
+  String get keysBack => 'Vrátit se nebo zavřít okno';
+
+  @override
+  String get keysSearchField => 'Přejít do vyhledávacího pole';
+
+  @override
+  String get keysClearSearch => 'Smazat hledání';
+
+  @override
+  String get keysSearchMode => 'Změnit režim hledání';
+
+  @override
+  String get keysSearchLanguage => 'Přepnout jazyk hledání';
+
+  @override
+  String get keysResults => 'Přejít na výsledky';
+
+  @override
+  String get keysChooseTranslation => 'Vybrat překlad';
+
+  @override
+  String get keysDetails => 'Zobrazit nebo skrýt podrobnosti';
+
+  @override
+  String get keysSpeakWord => 'Přehrát výslovnost slova';
+
+  @override
+  String get keysSpeakTranslation => 'Přehrát výslovnost překladu';
+
+  @override
+  String get keysLookUpTranslation => 'Vyhledat překlad v druhém jazyce';
+
+  @override
+  String get keysCopyTranslation => 'Zkopírovat překlad';
+
+  @override
+  String get keysTranslate => 'Přeložit text';
+
+  @override
+  String get keysSourceLanguage => 'Změnit jazyk textu';
+
+  @override
+  String get keysChooseWord => 'Vybrat slovo v textu nebo v překladu';
+
+  @override
+  String get keysLookUpWord => 'Vyhledat vybrané slovo ve slovníku';
+
+  @override
+  String get keysReturnToTranslation =>
+      'Vrátit se od vyhledaného slova k překladu';
+
+  @override
+  String get keysEditText => 'Upravit text';
+
+  @override
+  String get keysNewText => 'Začít nový text';
+
+  @override
+  String get keysEscapeTranslation =>
+      'Zrušit překládání, vrátit se k textu nebo ho smazat';
 
   @override
   String get helpTipsAndroid =>
