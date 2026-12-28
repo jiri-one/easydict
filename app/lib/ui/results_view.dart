@@ -82,7 +82,7 @@ class ResultsViewState extends State<ResultsView> with FollowFocus {
 
   void _showFocused() {
     final focused = _focused;
-    if (focused >= 0) _goTo(focused);
+    if (focused >= 0) _goTo(focused, keepFocus: true);
   }
 
   void focusFirst() => _goTo(0);
@@ -107,7 +107,7 @@ class ResultsViewState extends State<ResultsView> with FollowFocus {
     reveal(start, bounds.bottom);
   }
 
-  Future<void> _goTo(int index) async {
+  Future<void> _goTo(int index, {bool keepFocus = false}) async {
     if (index < 0) return widget.onSearch?.call();
     if (index >= _rows.length) return;
     final rows = _rows;
@@ -134,6 +134,7 @@ class ResultsViewState extends State<ResultsView> with FollowFocus {
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted || rows != _rows || primaryFocus != previous) return;
     }
+    if (keepFocus && primaryFocus != row.tile) return showControl(primaryFocus);
     row.tile?.requestFocus();
     _reveal(row);
   }
@@ -153,7 +154,7 @@ class ResultsViewState extends State<ResultsView> with FollowFocus {
     }
     var nearest = index;
     var distance = double.infinity;
-    for (var i = index; i >= 0 && i < rows.length; i += direction) {
+    for (var i = 0; i < rows.length; i++) {
       final bounds = rows[i].bounds;
       if (bounds == null) continue;
       if (bounds.height > position.viewportDimension &&

@@ -189,10 +189,18 @@ void main() {
       await tester.pressKey(up);
       expect(focused(tester, tall: true), startsWith('long 199'));
       await tester.pressKey(enter);
-      for (final icon in [Icons.volume_up_outlined, Icons.search, Icons.copy]) {
+      for (final (icon, window) in [
+        (Icons.volume_up_outlined, const Size(298, 500)),
+        (Icons.search, size),
+        (Icons.copy, const Size(298, 600)),
+      ]) {
         await tester.pressKey(tab);
+        tester.view.physicalSize = window;
+        await tester.pumpAndSettle();
         expect(
-          find.descendant(of: outline, matching: find.byIcon(icon)),
+          find
+              .descendant(of: outline, matching: find.byIcon(icon))
+              .hitTestable(),
           findsOneWidget,
           reason: '$icon',
         );
@@ -245,6 +253,27 @@ void main() {
       expect(focused(tester), 'word 0');
     }, variant: linux);
 
+    testWidgets('Page keys go on from the rows shown by the wheel at $size', (
+      tester,
+    ) async {
+      await start(tester, size);
+      await tester.pressKey(down);
+      for (var page = 0; page < 4; page++) {
+        await tester.pressKey(pageDown);
+      }
+      final position = scroll(tester);
+      for (final (key, direction) in [(pageUp, -1), (pageDown, 1)]) {
+        await tester.wheel(find.byType(ResultsView), -3000.0 * direction);
+        final before = position.pixels;
+        await tester.pressKey(key);
+        focused(tester);
+        expect(
+          (position.pixels - before) * direction,
+          inInclusiveRange(300, position.viewportDimension),
+        );
+      }
+    }, variant: linux);
+
     testWidgets('Reverse lookups still lead back to the translation at $size', (
       tester,
     ) async {
@@ -280,6 +309,8 @@ void main() {
       await tester.pressKey(enter);
       final word = find.widgetWithText(SelectableText, 'word').last;
       await tester.selectWithMouse(tester.getRect(word));
+      tester.view.physicalSize = const Size(298, 600);
+      await tester.pumpAndSettle();
       await tester.pressKey(LogicalKeyboardKey.keyC, modifier: ctrl);
       expect(copied, 'word');
       expect(find.text(l10n.copied), findsNothing);

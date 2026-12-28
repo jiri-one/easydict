@@ -641,7 +641,14 @@ class _WordsState extends State<_Words> with FollowFocus {
     final line = passage.paragraph.getPositionForOffset(
       Offset(0, y - scrollOffsetOf(passage.paragraph)),
     );
-    _move(_step(_Word(passage, TextRange.collapsed(line.offset)), 1));
+    var word = _step(_Word(passage, TextRange.collapsed(line.offset)), 1);
+    // A word under the page would pull Page Up back down.
+    if (direction < 0 &&
+        word != null &&
+        word.bounds.top >= target + scroll.viewportDimension) {
+      word = _step(word, -1);
+    }
+    _move(word);
   }
 
   void _lookUp(_Word? word) {
@@ -708,7 +715,10 @@ class _WordsState extends State<_Words> with FollowFocus {
         child: FocusTraversalOrder(
           order: const NumericFocusOrder(1),
           child: follow(
-            _reveal,
+            () {
+              _reveal();
+              if (widget.focus.hasFocus) showControl(primaryFocus);
+            },
             FocusOutline(
               focused: _showCursor && _current == null,
               child: widget.scrollView(

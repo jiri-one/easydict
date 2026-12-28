@@ -132,6 +132,9 @@ void main() {
         await tester.pressKey(tab);
         expectButton(tester, label);
       }
+      tester.view.physicalSize = const Size(298, 600);
+      await tester.pumpAndSettle();
+      expectButton(tester, l10n.copy);
       await tester.pressKey(tab);
       expect(
         find.descendant(
@@ -424,6 +427,23 @@ void main() {
         wordBox(tester, original, secondWrap).top,
         greaterThan(wordBox(tester, original, 'word0').top),
       );
+    }, variant: linux);
+
+    testWidgets('Page keys cross a page without words at $size', (
+      tester,
+    ) async {
+      await start(tester, size, 'Hello${'\n' * 60}there');
+      await tester.pressKey(end);
+      for (final key in [pageUp, pageDown]) {
+        for (var page = 0; page < 6; page++) {
+          await tester.pressKey(key);
+        }
+        await checkWord(
+          tester,
+          key == pageUp ? 'Hello' : 'den',
+          language: key == pageUp ? Language.eng : Language.cze,
+        );
+      }
     }, variant: linux);
 
     testWidgets('The wheel reads on without the word cursor at $size', (
