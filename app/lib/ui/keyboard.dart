@@ -7,6 +7,10 @@ class PressOnce extends SingleActivator {
     : super(includeRepeats: false);
 }
 
+bool get editingText =>
+    primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() !=
+    null;
+
 String withKeys(String label, String keys) =>
     isLinuxDesktop ? '$label ($keys)' : label;
 

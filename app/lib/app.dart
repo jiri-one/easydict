@@ -82,13 +82,7 @@ ThemeData appTheme(Brightness brightness, {String? fontFamily}) {
         ? const TooltipThemeData(waitDuration: Duration(milliseconds: 500))
         : null,
     inputDecorationTheme: isLinuxDesktop
-        ? InputDecorationThemeData(
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: foreground, width: 3),
-            ),
-            hintFadeDuration: Duration.zero,
-          )
+        ? const InputDecorationThemeData(hintFadeDuration: Duration.zero)
         : null,
     expansionTileTheme: const ExpansionTileThemeData(
       expansionAnimationStyle: AnimationStyle.noAnimation,
@@ -114,6 +108,7 @@ ThemeData appTheme(Brightness brightness, {String? fontFamily}) {
         overlayColor: overlay,
       ).copyWith(backgroundBuilder: focus),
     ),
+    // Filled selection stays visible on monochrome displays.
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
         animationDuration: Duration.zero,

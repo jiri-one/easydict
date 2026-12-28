@@ -409,8 +409,6 @@ void main() {
       await tester.pressKey(esc);
       expect(FocusManager.instance.primaryFocus, license);
       await tester.pressKey(tab);
-      expect(outline, findsOneWidget);
-      await tester.pressKey(tab);
       expect(
         find.descendant(of: outline, matching: find.byType(ExpansionTile)),
         findsOneWidget,
@@ -423,6 +421,52 @@ void main() {
     },
     variant: linux,
   );
+
+  testWidgets('Arrows walk through the settings and then scroll', (
+    tester,
+  ) async {
+    await start(tester, height: 350);
+    await tester.pressKey(LogicalKeyboardKey.comma, modifier: ctrl);
+    await tester.pressKey(tab);
+    void expectFocus(Finder control) {
+      expect(outline, findsOneWidget);
+      expect(find.descendant(of: outline, matching: control), findsOneWidget);
+    }
+
+    expectFocus(find.text(l10n.english));
+    for (final label in [
+      l10n.modeStartsWith,
+      l10n.clipboardLookup,
+      l10n.delete,
+      l10n.download,
+    ]) {
+      await tester.pressKey(down);
+      expectFocus(find.text(label));
+    }
+    for (var index = 0; index < 5; index++) {
+      await tester.pressKey(down);
+    }
+    expectFocus(find.byType(BackButtonIcon));
+    expect(tester.page.pixels, tester.page.maxScrollExtent);
+  }, variant: linux);
+
+  testWidgets('A held Enter writes lines but presses a button once', (
+    tester,
+  ) async {
+    await start(tester);
+    await tester.pressKey(LogicalKeyboardKey.keyT, modifier: alt);
+    await tester.sendKeyDownEvent(enter);
+    expect(await tester.sendKeyRepeatEvent(enter), isFalse);
+    await tester.sendKeyUpEvent(enter);
+    await tester.pressKey(LogicalKeyboardKey.f10);
+    await tester.sendKeyDownEvent(enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(await tester.sendKeyRepeatEvent(enter), isTrue);
+    await tester.sendKeyUpEvent(enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+  }, variant: linux);
 
   for (final brightness in Brightness.values) {
     testWidgets('Visible settings focus in the ${brightness.name} theme', (

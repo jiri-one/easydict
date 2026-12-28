@@ -48,13 +48,17 @@ class _LinuxWindowFrameState extends State<LinuxWindowFrame>
       // RawTooltip would consume the first Escape.
       Tooltip.dismissAllToolTips();
     }
-    if (event is KeyRepeatEvent &&
-        (key == LogicalKeyboardKey.enter ||
-            key == LogicalKeyboardKey.numpadEnter ||
-            key == LogicalKeyboardKey.escape)) {
-      return KeyEventResult.handled;
-    }
-    return KeyEventResult.ignored;
+    final once =
+        key == LogicalKeyboardKey.escape ||
+        !editingText &&
+            {
+              LogicalKeyboardKey.enter,
+              LogicalKeyboardKey.numpadEnter,
+              LogicalKeyboardKey.space,
+            }.contains(key);
+    return event is KeyRepeatEvent && once
+        ? KeyEventResult.handled
+        : KeyEventResult.ignored;
   }
 
   @override
@@ -224,6 +228,7 @@ class LinuxHeaderBar extends StatelessWidget {
       return SizedBox(
         height: height,
         child: Row(
+          spacing: 8,
           children: [
             ?leading,
             Expanded(
@@ -254,8 +259,9 @@ class LinuxHeaderBar extends StatelessWidget {
     final room = box.maxWidth - 3 * buttonWidth - menuWidth - gap - dragWidth;
     final tabs = onSwitch == null
         ? null
-        : _Tabs(context, translator: translator, onSwitch: onSwitch!);
-    final tabWidth = tabs?.width ?? 0;
+        : _Tabs(translator: translator, onSwitch: onSwitch!);
+    final (dictionary, translation) = _Tabs.widths(context);
+    final tabWidth = tabs == null ? 0.0 : dictionary + translation;
     final tabsBelow = tabWidth > room;
     final available = room - (tabsBelow ? 0 : tabWidth) - flagWidth;
     final widths = picker.widths(context);
@@ -352,34 +358,32 @@ class LinuxHeaderBar extends StatelessWidget {
 }
 
 class _Tabs extends StatelessWidget {
-  _Tabs(
-    BuildContext context, {
-    required this.translator,
-    required this.onSwitch,
-  }) : style = Theme.of(context).textTheme.titleMedium!
-           .copyWith(fontWeight: FontWeight.bold, height: 1.1) {
-    final l10n = AppLocalizations.of(context);
-    dictionaryWidth = labelWidth(context, l10n.dictionary, style).ceil() + 28;
-    translationWidth =
-        labelWidth(context, l10n.translateText, style).ceil() + 28;
-  }
+  const _Tabs({required this.translator, required this.onSwitch});
 
   final bool translator;
   final VoidCallback onSwitch;
-  final TextStyle style;
-  late final int dictionaryWidth;
-  late final int translationWidth;
 
-  double get width => (dictionaryWidth + translationWidth).toDouble();
+  static TextStyle _style(BuildContext context) =>
+      Theme.of(context).textTheme.titleMedium!
+          .copyWith(fontWeight: FontWeight.bold, height: 1.1);
+
+  static (double, double) widths(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    double width(String label) =>
+        labelWidth(context, label, _style(context)) + 28;
+    return (width(l10n.dictionary), width(l10n.translateText));
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     const radius = BorderRadius.all(Radius.circular(7));
-    final narrow = MediaQuery.sizeOf(context).width < width + 16;
-    Widget tab(String label, int flex, bool selected) => Expanded(
-      flex: narrow ? 1 : flex,
+    final (dictionary, translation) = widths(context);
+    final narrow =
+        MediaQuery.sizeOf(context).width < dictionary + translation + 16;
+    Widget tab(String label, double width, bool selected) => Expanded(
+      flex: narrow ? 1 : width.toInt(),
       child: desktopTooltip(
         withKeys(label, 'Alt+T / Ctrl+Page Up / Ctrl+Page Down'),
         child: Semantics(
@@ -399,7 +403,7 @@ class _Tabs extends StatelessWidget {
                     vertical: 2,
                   ),
                   shape: const RoundedRectangleBorder(),
-                  textStyle: style,
+                  textStyle: _style(context),
                 ).copyWith(
                   backgroundBuilder: (context, states, child) => Padding(
                     padding: const EdgeInsets.all(4),
@@ -423,8 +427,8 @@ class _Tabs extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              tab(l10n.dictionary, dictionaryWidth, !translator),
-              tab(l10n.translateText, translationWidth, translator),
+              tab(l10n.dictionary, dictionary, !translator),
+              tab(l10n.translateText, translation, translator),
             ],
           ),
         ),

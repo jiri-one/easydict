@@ -87,10 +87,7 @@ class ModePicker<T> extends StatelessWidget {
       return SegmentedButton<T>(
         showSelectedIcon: false,
         style: isLinuxDesktop
-            ? const ButtonStyle(
-                padding: WidgetStatePropertyAll(EdgeInsets.zero),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              )
+            ? const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap)
             : null,
         segments: [
           for (final (index, entry) in labels.entries.indexed)

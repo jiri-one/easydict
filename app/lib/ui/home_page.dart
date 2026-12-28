@@ -20,6 +20,7 @@ import 'keyboard.dart';
 import 'linux_window_frame.dart';
 import 'logo.dart';
 import 'mode_picker.dart';
+import 'page_list.dart';
 import 'results_view.dart';
 import 'settings_page.dart';
 import 'shortcut_list.dart';
@@ -201,14 +202,6 @@ class _HomePageState extends State<HomePage> {
     _translationFocus.requestFocus();
   }
 
-  void _open(Widget page) => Navigator.of(context).push(
-    PageRouteBuilder<void>(
-      pageBuilder: (_, _, _) => page,
-      transitionDuration: Duration.zero,
-      reverseTransitionDuration: Duration.zero,
-    ),
-  );
-
   void _focusResults() {
     final first = _resultsFocus.traversalDescendants.firstOrNull;
     if (first != null) {
@@ -222,11 +215,14 @@ class _HomePageState extends State<HomePage> {
     final translator = widget.translation;
     final label = _showTranslator ? l10n.dictionary : l10n.translateText;
     final icon = _showTranslator ? Icons.menu_book_outlined : Icons.translate;
-    void openSettings() =>
-        _open(SettingsPage(settings: widget.settings, translation: translator));
-    void openHelp() => _open(const HelpPage());
-    void openShortcuts() => _open(const ShortcutList());
-    void openAbout() => _open(AboutPage(dictionary: widget.dictionary));
+    void openSettings() => openPage(
+      context,
+      SettingsPage(settings: widget.settings, translation: translator),
+    );
+    void openHelp() => openPage(context, const HelpPage());
+    void openShortcuts() => openPage(context, const ShortcutList());
+    void openAbout() =>
+        openPage(context, AboutPage(dictionary: widget.dictionary));
     final menu = isLinuxDesktop
         ? desktopMenu<VoidCallback>(
             key: _menu,

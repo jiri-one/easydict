@@ -4,6 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import '../desktop_font.dart';
 import 'linux_window_frame.dart';
 
+Future<void> openPage(BuildContext context, Widget page) =>
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        pageBuilder: (_, _, _) => page,
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+      ),
+    );
+
 Map<ShortcutActivator, VoidCallback> scrollKeys(
   BuildContext context,
   ScrollController controller, {
@@ -23,11 +32,19 @@ Map<ShortcutActivator, VoidCallback> scrollKeys(
     position.moveTo(offset);
   }
 
+  void arrow(TraversalDirection direction, double pixels) {
+    if (back == null ||
+        back.hasFocus ||
+        !primaryFocus!.focusInDirection(direction)) {
+      move(pixels: pixels);
+    }
+  }
+
   return {
     const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
-        move(pixels: line),
+        arrow(TraversalDirection.down, line),
     const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
-        move(pixels: -line),
+        arrow(TraversalDirection.up, -line),
     const SingleActivator(LogicalKeyboardKey.pageDown): () => move(pages: 1),
     const SingleActivator(LogicalKeyboardKey.pageUp): () => move(pages: -1),
     if (back != null) ...{
