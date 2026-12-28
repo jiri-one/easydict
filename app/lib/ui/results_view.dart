@@ -498,7 +498,10 @@ Future<void> copyText(BuildContext context, String text) async {
   ScaffoldMessenger.of(context)
     ..removeCurrentSnackBar()
     ..showSnackBar(
-      SnackBar(content: Text(success ? l10n.copied : l10n.copyError)),
+      SnackBar(
+        content: Text(success ? l10n.copied : l10n.copyError),
+        duration: const Duration(seconds: 2),
+      ),
       snackBarAnimationStyle: AnimationStyle.noAnimation,
     );
 }

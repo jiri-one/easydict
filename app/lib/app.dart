@@ -81,6 +81,9 @@ ThemeData appTheme(Brightness brightness, {String? fontFamily}) {
     inputDecorationTheme: isLinuxDesktop
         ? const InputDecorationThemeData(hintFadeDuration: Duration.zero)
         : null,
+    snackBarTheme: isLinuxDesktop
+        ? SnackBarThemeData(backgroundColor: foreground)
+        : null,
     expansionTileTheme: const ExpansionTileThemeData(
       expansionAnimationStyle: AnimationStyle.noAnimation,
     ),
