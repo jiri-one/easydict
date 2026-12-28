@@ -1,1 +1,1 @@
-Anglicko-český slovník otevřený včetně dat. Funguje bez internetu.
+Anglicko-český slovník bez internetu s možností překladu celých textů

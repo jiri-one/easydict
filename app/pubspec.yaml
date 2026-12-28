@@ -1,9 +1,9 @@
 name: easydict
-description: "The first open-source translator that is completely open, dictionary data included."
+description: "An English–Czech dictionary that is open, data included, and an offline text translator."
 publish_to: 'none'
 
 # Keep lib/version.dart in step (a test checks it).
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.13.5

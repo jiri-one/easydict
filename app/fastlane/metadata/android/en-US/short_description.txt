@@ -1,1 +1,1 @@
-English–Czech dictionary that is open, data included. Works offline.
+Offline English–Czech dictionary with optional text translation

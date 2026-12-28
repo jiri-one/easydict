@@ -5,41 +5,53 @@
   <project_license>GPL-3.0-only AND GFDL-1.1-or-later AND GPL-2.0-only AND CC-BY-SA-4.0</project_license>
 
   <name>EasyDict</name>
-  <summary>English–Czech dictionary that is open, data included</summary>
-  <summary xml:lang="cs">Anglicko-český slovník otevřený včetně dat</summary>
+  <summary>English–Czech dictionary and text translator</summary>
+  <summary xml:lang="cs">Anglicko-český slovník a překladač textů</summary>
   <developer id="one.jiri">
     <name>Jiří Němec</name>
   </developer>
 
   <description>
     <p>
-      EasyDict is an offline English–Czech and Czech–English dictionary. It is the first
-      open-source translator that is completely open, dictionary data included: more than
-      150,000 translations of the free dictionary of the Svobodné slovníky project, formerly
-      the GNU/FDL English-Czech Dictionary.
+      Look up words offline in both English and Czech. The dictionary is completely open,
+      including more than 150,000 translations from the Svobodné slovníky project.
     </p>
     <p xml:lang="cs">
-      EasyDict je anglicko-český a česko-anglický slovník, který funguje bez internetu. Je to
-      první překladač, který je otevřený včetně slovníkových dat: přes 150 000 překladů ze
-      svobodného slovníku projektu Svobodné slovníky, dříve GNU/FDL Anglicko-Český slovník.
+      Anglická i česká slova si vyhledáte bez internetu. Slovník je otevřený včetně dat
+      a obsahuje přes 150 000 překladů z projektu Svobodné slovníky.
+    </p>
+    <p>
+      To translate whole texts, download Mozilla’s open translation model for the direction
+      you need (about 26 MB each). EasyDict then translates offline on your device.
+      You can delete either model at any time.
+    </p>
+    <p xml:lang="cs">
+      Chcete-li překládat celé texty, stáhněte si otevřený překladový model od Mozilly
+      pro zvolený směr (asi 26 MB). EasyDict pak překládá přímo ve vašem zařízení
+      bez připojení k internetu. Každý model můžete kdykoli smazat.
     </p>
     <ul>
-      <li>Offline Czech and English spoken pronunciation</li>
-      <li xml:lang="cs">Česká a anglická výslovnost bez internetu</li>
+      <li>Open the translator directly from the app menu with “Translate Text”</li>
+      <li xml:lang="cs">Překladač otevřete přímo z nabídky aplikací volbou „Přeložit text“</li>
+      <li>Hear words pronounced in Czech and English offline</li>
+      <li xml:lang="cs">Česká a anglická výslovnost bez internetu</li>
       <li>Results while you type, without an internet connection</li>
       <li xml:lang="cs">Výsledky už během psaní a bez připojení k internetu</li>
       <li>Search by the start of a word, by whole words or anywhere in the text</li>
       <li xml:lang="cs">Hledání podle začátku slova, celých slov nebo kdekoli v textu</li>
-      <li>Czech words are also found in other forms: “psa” finds “pes”</li>
-      <li xml:lang="cs">Česká slova najde i v jiných tvarech: „psa“ najde „pes“</li>
-      <li>Diacritics and capital letters do not matter</li>
-      <li xml:lang="cs">Na diakritice a velkých písmenech nezáleží</li>
+      <li>Look up inflected words such as “went” for “go” and “psa” for “pes”</li>
+      <li xml:lang="cs">Podle tvaru „went“ najdete „go“, podle „psa“ najdete „pes“</li>
+      <li>Diacritics and capital letters can be left out</li>
+      <li xml:lang="cs">Diakritiku ani velká písmena není nutné psát</li>
+      <li>Other applications can look up words and translate texts through easydict-api</li>
+      <li xml:lang="cs">Přes easydict-api mohou slova vyhledávat a texty překládat i jiné aplikace</li>
     </ul>
   </description>
 
   <launchable type="desktop-id">one.jiri.easydict.desktop</launchable>
   <provides>
     <binary>easydict</binary>
+    <binary>easydict-api</binary>
   </provides>
 
   <screenshots>
@@ -103,6 +115,18 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.1.0" date="2026-12-28">
+      <description>
+        <ul>
+          <li>Download a model for either direction to translate whole texts offline between English and Czech.</li>
+          <li xml:lang="cs">Po stažení modelu pro zvolený směr můžete překládat celé texty bez internetu.</li>
+          <li>The dictionary now finds English base forms. “Went” finds “go” and “children” finds “child”.</li>
+          <li xml:lang="cs">Slovník nově hledá i základní tvary anglických slov. Podle „went“ najdete „go“, podle „children“ najdete „child“.</li>
+          <li>Other applications can now use the dictionary and translator on Linux and Android.</li>
+          <li xml:lang="cs">V Linuxu a na Androidu mohou slovník i překladač využívat další aplikace.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-10-20">
       <description>
         <p>The first release of the new EasyDict for Linux, Windows, macOS and Android.</p>

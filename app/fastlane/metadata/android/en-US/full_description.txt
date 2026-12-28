@@ -1,12 +1,16 @@
-EasyDict is an offline English–Czech and Czech–English dictionary. It is the first open-source translator that is completely open, dictionary data included: more than 150,000 translations of the free dictionary of the Svobodné slovníky project, formerly the GNU/FDL English-Czech Dictionary.
+Look up words in English and Czech and hear them pronounced offline. The dictionary is completely open, including more than 150,000 translations from the Svobodné slovníky project.
+
+To translate whole texts, download Mozilla’s open translation model for the direction you need. Each model takes about 26 MB to download and 36 MB on your device. You can delete it at any time.
+
+EasyDict needs internet access only to download the models you choose. Your text stays on your device.
 
 <ul>
-<li>Offline Czech and English spoken pronunciation</li>
-<li>Results while you type, without an internet connection</li>
-<li>Search by the start of a word, by whole words or anywhere in the text</li>
-<li>Czech words are also found in other forms: "psa" finds "pes"</li>
-<li>Diacritics and capital letters do not matter</li>
-<li>Czech and English user interface, light and dark theme</li>
+<li>See results as you type, even without diacritics or capital letters</li>
+<li>Search for the start of a word, whole words or any part of the text</li>
+<li>Find base forms in both languages. “Went” finds “go” and “psa” finds “pes”</li>
+<li>Select a word in another app and choose “Look up in EasyDict”</li>
+<li>Use the dictionary and translator from other apps through a local API</li>
+<li>Choose a Czech or English interface and a light or dark theme</li>
 </ul>
 
-The dictionary is maintained in the EasyDict repository and anybody can improve it.
+Anyone can improve the dictionary in the EasyDict repository.

@@ -24,9 +24,9 @@ ROOT = (
 APP_ID = "one.jiri.easydict"
 INPUTS = (
     "app/.metadata", "app/pubspec.yaml", "app/pubspec.lock", "app/l10n.yaml",
-    "app/lib", "app/linux", "app/native", "app/assets",
+    "app/bin", "app/lib", "app/linux", "app/native", "app/translator", "app/assets",
     "app/tool/build_dictionary.sh", "data/tools", "data/en-cs",
-    "data/cs-forms", "data/frequency",
+    "data/cs-forms", "data/en-forms", "data/frequency",
 )
 FLUTTER_FLAGS = ("--no-version-check", "--suppress-analytics")
 BUILD_ERRORS = (OSError, RuntimeError, ValueError, subprocess.SubprocessError)
@@ -88,10 +88,11 @@ def find_flutter(state):
 
 
 def release_ready(release):
-    binary = release / "easydict"
-    return binary.is_file() and os.access(binary, os.X_OK) and all(
+    binaries = (release / "easydict", release / "easydict-api")
+    return all(binary.is_file() and os.access(binary, os.X_OK) for binary in binaries) and all(
         (release / path).is_file()
         for path in ("lib/libapp.so", "lib/libeasydict_speech.so",
+                     "lib/libeasydict_translate.so",
                      "data/flutter_assets/assets/dictionary/easydict.sqlite")
     )
 
@@ -156,8 +157,9 @@ def prepare(state, *, status, remember_flutter=False):
 
 
 def prune(current):
+    # Releases before 1.1 lack the API and translation library.
     releases = sorted(
-        (path for path in current.parent.iterdir() if release_ready(path)),
+        (path for path in current.parent.iterdir() if (path / "easydict").is_file()),
         key=lambda path: path.stat().st_mtime_ns,
         reverse=True,
     )
@@ -180,18 +182,25 @@ def desktop_quote(value):
 
 
 def install(state, prefix, data_home=None):
-    installed = state / SCRIPT.name
     launcher = prefix / "bin/easydict"
     launcher.parent.mkdir(parents=True, exist_ok=True)
-    registered = launcher.is_symlink() and launcher.resolve() == installed.resolve()
-    if not registered and (launcher.exists() or launcher.is_symlink()):
-        raise RuntimeError(f"Another installation owns {launcher}.")
-    if SCRIPT != installed.resolve():
-        pending = installed.with_suffix(".new")
-        shutil.copy2(SCRIPT, pending)
-        pending.replace(installed)
-    if not registered:
-        launcher.symlink_to(installed)
+    programs = (
+        (launcher, SCRIPT),
+        (launcher.with_name("easydict-api"), SCRIPT.with_name("easydict-api")),
+    )
+    for link, source in programs:
+        if link.is_symlink() and link.resolve() == (state / source.name).resolve():
+            continue
+        if link.exists() or link.is_symlink():
+            raise RuntimeError(f"Another installation owns {link}.")
+    for link, source in programs:
+        installed = state / source.name
+        if source != installed.resolve():
+            pending = installed.with_suffix(".new")
+            shutil.copy2(source, pending)
+            pending.replace(installed)
+        if not link.is_symlink():
+            link.symlink_to(installed)
     data_home = data_home or prefix / "share"
     theme = data_home / "icons/hicolor"
     desktop = data_home / f"applications/{APP_ID}.desktop"
@@ -208,7 +217,7 @@ def install(state, prefix, data_home=None):
     # GIO checks the executable path before expanding percent escapes.
     command = f"/usr/bin/env python3 {desktop_quote(str(launcher))}"
     desktop.write_text(
-        template.replace("Exec=easydict\n", f"Exec={command}\n")
+        template.replace("Exec=easydict", f"Exec={command}")
         .replace("StartupNotify=true", "StartupNotify=false"),
         encoding="utf-8",
     )

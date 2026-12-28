@@ -1,12 +1,16 @@
-EasyDict je anglicko-český a česko-anglický slovník, který funguje bez internetu. Je to první překladač, který je otevřený včetně slovníkových dat: přes 150 000 překladů ze svobodného slovníku projektu Svobodné slovníky, dříve GNU/FDL Anglicko-Český slovník.
+V EasyDictu si bez internetu vyhledáte anglická i česká slova a poslechnete si jejich výslovnost. Slovník je otevřený včetně dat a obsahuje přes 150 000 překladů z projektu Svobodné slovníky.
+
+Chcete-li překládat celé texty, stáhněte si otevřený překladový model od Mozilly pro zvolený směr. Stáhnete asi 26 MB a model v zařízení zabere přibližně 36 MB. Kdykoli ho můžete smazat.
+
+Přístup k internetu potřebuje EasyDict jen ke stažení modelů, které si vyberete. Texty překládá přímo ve vašem zařízení a nikam je neodesílá.
 
 <ul>
-<li>Česká a anglická výslovnost bez internetu</li>
-<li>Výsledky už během psaní a bez připojení k internetu</li>
-<li>Hledání podle začátku slova, celých slov nebo kdekoli v textu</li>
-<li>Česká slova najde i v jiných tvarech: „psa“ najde „pes“</li>
-<li>Na diakritice a velkých písmenech nezáleží</li>
-<li>České a anglické prostředí, světlý a tmavý motiv</li>
+<li>Výsledky vidíte už při psaní, i když vynecháte diakritiku a velká písmena</li>
+<li>Můžete hledat podle začátku slova, celých slov nebo kdekoli v textu</li>
+<li>Stačí zadat „went“ a slovník najde i „go“, u „psa“ najde „pes“</li>
+<li>V jiné aplikaci stačí označit slovo a zvolit „Vyhledat v EasyDictu“</li>
+<li>Přes API mohou slovník i překladač využívat další aplikace</li>
+<li>Na výběr máte české a anglické prostředí, světlý a tmavý motiv</li>
 </ul>
 
 Slovník se spravuje v repozitáři EasyDictu a vylepšit ho může kdokoli.

@@ -12,6 +12,7 @@ sdk-extensions:
   - org.freedesktop.Sdk.Extension.llvm22
 command: easydict
 finish-args:
+  - --share=network
   - --socket=pulseaudio
   - --share=ipc
   - --socket=fallback-x11
@@ -39,6 +40,7 @@ modules:
       - flutter build linux --release --no-pub
       - cp -r $BUNDLE_PATH /app/easydict
       - mkdir -p /app/bin && ln -s /app/easydict/easydict /app/bin/easydict
+      - ln -s /app/easydict/easydict-api /app/bin/easydict-api
       - install -Dm644 -t /app/share/applications ../packaging/linux/one.jiri.easydict.desktop
       - install -Dm644 -t /app/share/metainfo ../packaging/linux/one.jiri.easydict.metainfo.xml
       - install -Dm644 -t /app/share/icons/hicolor/scalable/apps ../packaging/linux/one.jiri.easydict.svg
@@ -46,6 +48,7 @@ modules:
       - install -Dm644 ../data/en-cs/LICENCE /app/share/licenses/one.jiri.easydict/dictionary-GFDL-1.1.txt
       - install -Dm644 assets/dictionary/easydict.sqlite.NOTICE.txt /app/share/licenses/one.jiri.easydict/dictionary-NOTICE.txt
       - install -Dm644 assets/licenses/GPL-2.0.txt /app/share/licenses/one.jiri.easydict/hunspell-cs-GPL-2.0.txt
+      - install -Dm644 -t /app/share/licenses/one.jiri.easydict assets/licenses/MPL-2.0.txt
       - install -Dm644 ../data/README.md /app/share/licenses/one.jiri.easydict/data-sources.md
       - install -Dm644 /var/lib/flutter/LICENSE /app/share/licenses/one.jiri.easydict/flutter-LICENSE
     sources:

@@ -1,0 +1,7 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -eu
+script=$(readlink -e -- "$0")
+# The current symlink can change between locking and starting the program.
+release=$(readlink -e -- "${script%/*}/current")
+exec flock --no-fork --shared "$release/easydict" "$release/easydict-api" "$@"

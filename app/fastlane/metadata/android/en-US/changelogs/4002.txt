@@ -1,0 +1,5 @@
+Translate whole texts offline between English and Czech. EasyDict needs internet access only to download the Mozilla models you choose (about 26 MB per direction). You can delete them at any time.
+
+The dictionary now finds English base forms too. “Went” finds “go” and “children” finds “child”.
+
+Other apps can look up words and translate texts through a local API.

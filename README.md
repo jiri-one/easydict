@@ -1,8 +1,14 @@
 # EasyDict
 
-The first open-source translator that is completely open, dictionary data included.
+EasyDict is an English–Czech dictionary and text translator for Linux, Windows, macOS and Android.
 
-EasyDict is an English–Czech and Czech–English dictionary that works offline on Linux, Windows, macOS and Android, and a website at [easydict.jiri.one](https://easydict.jiri.one), where it also runs in the browser as a [web app](https://easydict.jiri.one/app). It contains more than 150,000 translations of the free English–Czech dictionary of the Svobodné slovníky project and also finds Czech words typed in other forms (*psa* → *pes*).
+The **dictionary** is completely open, data included. It contains more than 150,000 translations from the Svobodné slovníky project. In the installed app you can look up words in either direction and hear them pronounced offline. It also finds base forms in both languages (*went* → *go*, *children* → *child*, *psa* → *pes*).
+
+To **translate whole texts**, download Mozilla’s open Firefox Translations model for the direction you need (about 26 MB to download, 36 MB on disk). EasyDict then translates offline on your device. You can delete either model at any time.
+
+The [website](https://easydict.jiri.one) and [web app](https://easydict.jiri.one/app) offer the dictionary only. The website does not yet look up English base forms.
+
+On Linux and Android, other applications can look up words and translate texts through the [local API](app/README.md#api-for-other-applications).
 
 ## Download
 
@@ -13,12 +19,12 @@ The builds of every release are on the [releases page](https://github.com/jiri-o
 - **Windows** – `easydict-…-windows-x64.zip`: unpack it and run `easydict.exe`.
 - **macOS** – `easydict-…-macos.zip`: the app is not notarized, so the first start has to be allowed in *System Settings → Privacy & Security*.
 
-Tips:
+## Tips
 
-- Tap the speaker next to a word or translation to hear Czech or English pronunciation; installed apps work offline.
-
+- Tap the speaker next to a word or translation to hear it pronounced.
 - On Android, select a word in any app and choose *Look up in EasyDict* from the menu.
-- On the desktop, `easydict WORD` starts with WORD looked up. Bound to a keyboard shortcut, e.g. `sh -c 'easydict "$(wl-paste --primary)"'`, it translates the selected text.
+- On the desktop, `easydict WORD` looks up a word. Open the translator with `easydict --translate` or pass it text with `easydict --translate "Where is the station?"`.
+- On Wayland, bind `sh -c 'easydict --translate "$(wl-paste --primary)"'` to a keyboard shortcut to translate the selection.
 
 ## Repository
 
@@ -38,18 +44,12 @@ You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50 and Python
 
 ### Linux desktop launcher
 
-From the repository root, run `./scripts/linux_desktop.py --install` to add
-**EasyDict** to your app menu and install `~/.local/bin/easydict`. The launcher
-checks `origin/main` on each start and builds a release when the Linux app,
-dictionary data or Flutter SDK changes. It keeps builds and the build log
-under `.ai/desktop/` and opens the last good build if an update fails.
-It keeps the three newest builds, the active build and builds still in use.
+From the repository root, run `./scripts/linux_desktop.py --install` to add **EasyDict** and its **Translate Text** action to your app menu. This installs two commands in `~/.local/bin/`. They do not update themselves: run the installer again from an updated checkout. The launcher of EasyDict 1.0 cannot build newer versions without it.
 
-Use `easydict --status` to check the build, `easydict --build-only` to build
-without opening a window, or `easydict WORD` to look up a word. The launcher
-needs Git, Python, Clang, CMake, Ninja, pkg-config and GTK 3 development files.
-The installer remembers the Flutter executable it finds. Set
-`EASYDICT_FLUTTER_BIN` when installing to choose a different executable.
+- `easydict` checks `origin/main` on each start and rebuilds when the Linux app, translation engine, dictionary data or Flutter SDK changes. If an update fails, it opens the last good build. Use `easydict --status` to check the build or `easydict --build-only` to update without opening a window.
+- `easydict-api` runs the last completed build immediately, without checking for updates or starting Python.
+
+The launcher keeps the build log and the three newest builds under `.ai/desktop/`, along with the active build and any builds still in use. It needs Git, Python, Clang, CMake, Ninja, pkg-config, GTK 3 development files and `flock` from util-linux. The installer remembers the Flutter executable it finds. Set `EASYDICT_FLUTTER_BIN` when installing to choose a different one.
 
 ### Web app
 
@@ -59,11 +59,13 @@ The CI workflow deploys tested builds from `main` to the assets-only Worker `eas
 
 ## Licences
 
-- the app and the website: GNU GPL 3
-- the dictionary (`data/en-cs/`): GNU FDL 1.1 or later
-- Czech word forms (`data/cs-forms/`): GNU GPL 2 (Hunspell) and CC BY-SA 4.0 (Wiktionary)
-- word frequencies (`data/frequency/`): CC BY-SA 4.0 (wordfreq)
-- SQLite in the web app's copy of the dictionary: public domain, with the MIT/NCSA glue code of Emscripten
+- the app, its [translation engine](app/translator/) and the website – GNU GPL 3
+- Mozilla’s Firefox Translations models, downloaded separately – [MPL 2.0](app/assets/licenses/MPL-2.0.txt)
+- the dictionary (`data/en-cs/`) – GNU FDL 1.1 or later
+- Czech word forms (`data/cs-forms/`) – GNU GPL 2 (Hunspell) and CC BY-SA 4.0 (Wiktionary)
+- English word forms (`data/en-forms/`) – CC BY-SA 4.0 (Wiktionary)
+- word frequencies (`data/frequency/`) – CC BY-SA 4.0 (wordfreq)
+- SQLite in the web app's copy of the dictionary – public domain, with the MIT/NCSA glue code of Emscripten
 
 Speech uses RHVoice (LGPL/GPL), GPL language data and Radek (CC0, speaker Radek Zalud) for Czech, and eSpeak NG (GPL) with Piper's LJSpeech voice (MIT, public-domain recordings by Linda Johnson) for English, modified hts_engine (GPL/BSD), UTF8-CPP and RapidXML (Boost), and miniaudio (public domain/MIT-0). Full notices are in `app/assets/licenses/`.
 
@@ -73,8 +75,24 @@ EasyDict started in 2020 as a desktop app in Python and GTK 3, published on PyPI
 
 ---
 
-**Česky:** EasyDict je anglicko-český a česko-anglický slovník pro Linux, Windows, macOS a Android, který funguje bez internetu, a web [easydict.jiri.one](https://easydict.jiri.one), kde běží i jako [webová aplikace](https://easydict.jiri.one/app). Obsahuje přes 150 000 překladů ze svobodného slovníku projektu Svobodné slovníky, jehož data se nyní spravují tady v adresáři `data/`, a česká slova najde i v jiných tvarech. Začínal v roce 2020 jako aplikace v Pythonu a GTK, jejíž poslední verze s GTK 4 zůstává v repozitáři [easydict-gtk](https://github.com/jiri-one/easydict-gtk).
+## Česky
 
-Výslovnost češtiny a angličtiny přehraje ikona reproduktoru; nainstalovaná aplikace funguje offline. Licence výslovnosti: RHVoice LGPL/GPL, jazyková data GPL, Radek CC0 (Radek Zalud), eSpeak NG GPL, hlas LJSpeech z Piperu MIT (nahrávky Lindy Johnson jsou volné, public domain), hts_engine GPL/BSD, UTF8-CPP a RapidXML Boost, miniaudio public domain/MIT-0. Úplná znění jsou v `app/assets/licenses/`.
+EasyDict je anglicko-český a česko-anglický slovník a překladač textů pro Linux, Windows, macOS a Android. Slovník je otevřený včetně dat. Obsahuje přes 150 000 překladů z projektu Svobodné slovníky, které nyní spravujeme v adresáři `data/`.
+
+V nainstalované aplikaci si bez internetu vyhledáte slova a klepnutím na reproduktor si poslechnete jejich výslovnost. Slovník najde i základní tvary anglických a českých slov (*went* → *go*, *children* → *child*, *psa* → *pes*).
+
+Chcete-li překládat celé texty, stáhněte si pro zvolený směr otevřený model Firefox Translations od Mozilly (asi 26 MB ke stažení, 36 MB na disku). EasyDict pak překládá přímo ve vašem zařízení bez připojení k internetu. Každý model můžete kdykoli smazat.
+
+Na [webu](https://easydict.jiri.one) a ve [webové aplikaci](https://easydict.jiri.one/app) je k dispozici jen slovník. Web zatím nehledá základní tvary anglických slov.
+
+Na Androidu označte slovo v jiné aplikaci a zvolte *Vyhledat v EasyDictu*. Na počítači vyhledáte slovo příkazem `easydict SLOVO`. Příkaz `easydict --translate "Kde je nádraží?"` otevře překladač se zadaným textem. V Linuxu můžete v nabídce aplikací zvolit také *Přeložit text*.
+
+V Linuxu a na Androidu mohou slovník i překladač využívat další aplikace přes [API](app/README.md#api-for-other-applications).
+
+Aplikace, překladový modul a web jsou pod licencí GNU GPL 3, samostatně stahované modely pod [MPL 2.0](app/assets/licenses/MPL-2.0.txt). Pro slovník platí GNU FDL 1.1 nebo novější, pro české tvary z Hunspellu GNU GPL 2 a pro české i anglické tvary z Wikislovníku a údaje o četnosti slov z wordfreq CC BY-SA 4.0.
+
+Pro výslovnost používáme RHVoice (LGPL/GPL), jazyková data (GPL), hlas Radek (CC0, Radek Zalud), eSpeak NG (GPL), hlas LJSpeech z Piperu (MIT, volné nahrávky Lindy Johnson), hts_engine (GPL/BSD), UTF8-CPP a RapidXML (Boost) a miniaudio (public domain/MIT-0). Úplná znění licencí jsou v `app/assets/licenses/`.
+
+EasyDict začínal v roce 2020 jako aplikace v Pythonu a GTK. Poslední verze s GTK 4 zůstává v repozitáři [easydict-gtk](https://github.com/jiri-one/easydict-gtk).
 
 [#arch-everywhere](https://github.com/topics/arch-everywhere) [#iusearchbtw](https://github.com/topics/iusearchbtw)

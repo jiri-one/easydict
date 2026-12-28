@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=EasyDict
-GenericName=Dictionary
-GenericName[cs]=Slovník
-Comment=English–Czech dictionary that is open, data included
-Comment[cs]=Anglicko-český slovník otevřený včetně slovníkových dat
+GenericName=Dictionary and translator
+GenericName[cs]=Slovník a překladač
+Comment=Look up words and translate texts between English and Czech
+Comment[cs]=Hledejte slova a překládejte texty mezi češtinou a angličtinou
 Icon=one.jiri.easydict
 Exec=easydict
 Terminal=false
@@ -13,3 +13,9 @@ StartupWMClass=one.jiri.easydict
 Categories=Office;Dictionary;
 Keywords=dictionary;translate;translator;translation;English;Czech;
 Keywords[cs]=slovník;překlad;překladač;angličtina;čeština;
+Actions=Translate;
+
+[Desktop Action Translate]
+Name=Translate Text
+Name[cs]=Přeložit text
+Exec=easydict --translate

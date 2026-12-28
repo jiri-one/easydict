@@ -1,0 +1,5 @@
+Nově můžete bez internetu překládat celé texty z angličtiny do češtiny i naopak. Přístup k internetu potřebuje EasyDict jen ke stažení vybraných modelů od Mozilly (asi 26 MB pro každý směr). Kdykoli je můžete smazat.
+
+Slovník najde i základní tvary anglických slov. Podle „went“ najdete „go“, podle „children“ najdete „child“.
+
+Další aplikace mohou přes API vyhledávat slova i překládat texty.
