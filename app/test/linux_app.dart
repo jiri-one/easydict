@@ -75,6 +75,15 @@ extension App on WidgetTester {
     await pumpAndSettle();
   }
 
+  Future<bool> repeatIsStopped(LogicalKeyboardKey key) async {
+    await sendKeyDownEvent(key);
+    await pumpAndSettle();
+    final stopped = await sendKeyRepeatEvent(key);
+    await sendKeyUpEvent(key);
+    await pumpAndSettle();
+    return stopped;
+  }
+
   Future<void> pressKey(
     LogicalKeyboardKey key, {
     LogicalKeyboardKey? modifier,

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/dictionary.dart';
 import '../data/failover_dictionary.dart';
+import '../data/lookup.dart';
 import '../data/speech.dart';
 import '../desktop_font.dart';
 import '../l10n/app_localizations.dart';
@@ -60,7 +61,7 @@ class _HomePageState extends State<HomePage> {
   final _results = GlobalKey<ResultsViewState>();
   bool _enterResults = false;
   bool _returnOnEscape = false;
-  final _menu = GlobalKey<PopupMenuButtonState<VoidCallback>>();
+  final _menu = GlobalKey<PopupMenuButtonState<void>>();
   late final DictionarySearch _search;
   late final Listenable _changes;
   late final AppLifecycleListener _lifecycle;
@@ -126,7 +127,6 @@ class _HomePageState extends State<HomePage> {
       _showTranslator = translator;
       _canReturn = canReturn;
       _returnOnEscape = !translator && canReturn;
-      _enterResults = false;
     });
     if (!_isDesktop) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -154,6 +154,7 @@ class _HomePageState extends State<HomePage> {
       TextSelection(baseOffset: 0, extentOffset: text.length);
 
   void _displayQuery(String text) {
+    _enterResults = false;
     _text.value = TextEditingValue(
       text: text,
       selection: isLinuxDesktop
@@ -186,7 +187,7 @@ class _HomePageState extends State<HomePage> {
     if (!mounted ||
         _showTranslator ||
         text == null ||
-        text.isEmpty ||
+        Lookup.clean(text).isEmpty ||
         text.length > 60 ||
         text.contains('\n') ||
         text == _lastClipboard) {
@@ -203,6 +204,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _focusSearch() {
+    _enterResults = false;
     _focus.requestFocus();
     if (isLinuxDesktop) _text.selection = _all(_text.text);
   }
@@ -220,12 +222,22 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _escape() {
+    if (!_showTranslator) {
+      return isLinuxDesktop && _returnOnEscape ? _back() : _clear();
+    }
     final controller = widget.translation!;
     final select =
         isLinuxDesktop && !controller.editing && !controller.translating;
     controller.edit(clear: !controller.translating && !select);
     if (select) controller.input.selection = _all(controller.input.text);
     _translationFocus.requestFocus();
+  }
+
+  void _focusChanged(bool focused) {
+    // The focused result can disappear under an open page or menu.
+    if (focused && !_showTranslator && primaryFocus is FocusScopeNode) {
+      _focusSearch();
+    }
   }
 
   void _searchChanged() {
@@ -264,25 +276,28 @@ class _HomePageState extends State<HomePage> {
     void openAbout() =>
         openPage(context, AboutPage(dictionary: widget.dictionary));
     final menu = isLinuxDesktop
-        ? desktopMenu<VoidCallback>(
+        ? desktopMenu(
             key: _menu,
             tooltip: l10n.menu,
             keys: 'F10',
-            onSelected: (action) => action(),
             items: [
               DesktopMenuItem(
-                value: openSettings,
+                onPressed: openSettings,
                 label: l10n.settings,
                 keys: 'Ctrl+,',
                 autofocus: true,
               ),
               DesktopMenuItem(
-                value: openShortcuts,
+                onPressed: openShortcuts,
                 label: l10n.shortcuts,
                 keys: 'Ctrl+?',
               ),
-              DesktopMenuItem(value: openHelp, label: l10n.help, keys: 'F1'),
-              DesktopMenuItem(value: openAbout, label: l10n.about),
+              DesktopMenuItem(
+                onPressed: openHelp,
+                label: l10n.help,
+                keys: 'F1',
+              ),
+              DesktopMenuItem(onPressed: openAbout, label: l10n.about),
             ],
             child: Icon(Icons.menu, size: headerIconSize(context, 24)),
           )
@@ -318,6 +333,39 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
+    final page = isLinuxDesktop
+        ? Scaffold(
+            body: Actions(
+              // An open text menu takes the first Escape.
+              actions: {
+                DismissIntent: CallbackAction<DismissIntent>(
+                  onInvoke: (_) {
+                    _escape();
+                    return null;
+                  },
+                ),
+              },
+              child: FocusScope(
+                autofocus: true,
+                onFocusChange: _focusChanged,
+                child: tabGroup(
+                  Column(
+                    children: [
+                      _header(l10n, menu),
+                      Expanded(child: content),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          )
+        : FocusScope(
+            autofocus: true,
+            child: Scaffold(
+              appBar: _appBar(l10n, label, icon, menu),
+              body: content,
+            ),
+          );
     return PopScope(
       canPop: !_canReturn,
       onPopInvokedWithResult: (didPop, _) {
@@ -325,12 +373,18 @@ class _HomePageState extends State<HomePage> {
       },
       child: CallbackShortcuts(
         bindings: {
-          const SingleActivator(LogicalKeyboardKey.escape): _showTranslator
-              ? _escape
-              : () => isLinuxDesktop && _returnOnEscape ? _back() : _clear(),
+          const SingleActivator(LogicalKeyboardKey.escape): isLinuxDesktop
+              ? () => Actions.invoke(
+                  primaryFocus!.context!,
+                  const DismissIntent(),
+                )
+              : _escape,
           if (_showTranslator && _isDesktop)
-            const SingleActivator(LogicalKeyboardKey.enter, control: true):
-                translator!.translate,
+            for (final key in const [
+              LogicalKeyboardKey.enter,
+              LogicalKeyboardKey.numpadEnter,
+            ])
+              SingleActivator(key, control: true): translator!.translate,
           if (!_showTranslator) ...{
             const SingleActivator(LogicalKeyboardKey.keyF, control: true):
                 _focusSearch,
@@ -371,20 +425,7 @@ class _HomePageState extends State<HomePage> {
             },
           },
         },
-        child: FocusScope(
-          autofocus: true,
-          child: Scaffold(
-            appBar: isLinuxDesktop ? null : _appBar(l10n, label, icon, menu),
-            body: isLinuxDesktop
-                ? Column(
-                    children: [
-                      _header(l10n, menu),
-                      Expanded(child: content),
-                    ],
-                  )
-                : content,
-          ),
-        ),
+        child: page,
       ),
     );
   }
@@ -485,7 +526,7 @@ class _HomePageState extends State<HomePage> {
               : null,
         ),
         Expanded(
-          child: Focus(focusNode: _resultsFocus, child: _body(l10n)),
+          child: tabGroup(Focus(focusNode: _resultsFocus, child: _body(l10n))),
         ),
       ],
     ),
@@ -559,13 +600,16 @@ class _HomePageState extends State<HomePage> {
           listenable: _text,
           builder: (context, _) => _text.text.isEmpty
               ? const SizedBox.shrink()
-              : desktopTooltip(
-                  l10n.clear,
-                  keys: 'Esc',
-                  child: IconButton(
-                    tooltip: isLinuxDesktop ? null : l10n.clear,
-                    icon: const Icon(Icons.clear),
-                    onPressed: _clear,
+              : ExcludeFocus(
+                  excluding: isLinuxDesktop,
+                  child: desktopTooltip(
+                    l10n.clear,
+                    keys: 'Esc',
+                    child: IconButton(
+                      tooltip: isLinuxDesktop ? null : l10n.clear,
+                      icon: const Icon(Icons.clear),
+                      onPressed: _clear,
+                    ),
                   ),
                 ),
         ),

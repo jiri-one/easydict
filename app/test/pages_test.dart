@@ -80,7 +80,7 @@ void main() {
       final field = find.byType(TextField);
       final mode = find.descendant(
         of: header,
-        matching: find.byType(PopupMenuButton<SearchMode>),
+        matching: find.byIcon(Icons.arrow_drop_down),
       );
       final language = find.descendant(
         of: header,
@@ -88,7 +88,7 @@ void main() {
       );
       final menu = find.descendant(
         of: header,
-        matching: find.byType(PopupMenuButton<VoidCallback>),
+        matching: find.byIcon(Icons.menu),
       );
       expect(find.text(l10n.dictionary), findsNothing);
       expect(find.text(l10n.translateText), findsNothing);
@@ -104,7 +104,7 @@ void main() {
       await tester.tap(mode);
       await tester.pumpAndSettle();
       await tester.tap(
-        find.widgetWithText(DesktopMenuItem<SearchMode>, l10n.modeWholeWord),
+        find.widgetWithText(DesktopMenuItem, l10n.modeWholeWord),
       );
       await tester.pumpAndSettle();
       expect(find.text(l10n.modeWholeWord), findsOneWidget);

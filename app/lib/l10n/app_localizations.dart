@@ -593,11 +593,11 @@ abstract class AppLocalizations {
   /// **'Letters without Ctrl or Alt work when you are not typing in a text field.'**
   String get keysLettersNote;
 
-  /// No description provided for @keysEverywhere.
+  /// No description provided for @keysGeneral.
   ///
   /// In en, this message translates to:
-  /// **'Everywhere'**
-  String get keysEverywhere;
+  /// **'General'**
+  String get keysGeneral;
 
   /// No description provided for @keysSwitchMode.
   ///

@@ -27,6 +27,7 @@ class _LinuxWindowFrameState extends State<LinuxWindowFrame>
     with WindowListener {
   bool _maximized = false;
   bool _fullscreen = false;
+  FocusNode? _pressedIn;
 
   @override
   void initState() {
@@ -48,18 +49,23 @@ class _LinuxWindowFrameState extends State<LinuxWindowFrame>
 
   KeyEventResult _keyEvent(KeyEvent event) {
     final key = event.logicalKey;
-    if (event is KeyDownEvent && key == LogicalKeyboardKey.escape) {
+    if (event is KeyDownEvent) {
+      _pressedIn = primaryFocus;
       // RawTooltip would consume the first Escape.
-      Tooltip.dismissAllToolTips();
+      if (key == LogicalKeyboardKey.escape) Tooltip.dismissAllToolTips();
     }
     if (event is! KeyRepeatEvent) return KeyEventResult.ignored;
-    return switch (key) {
-      LogicalKeyboardKey.escape => KeyEventResult.handled,
+    final stop = switch (key) {
+      LogicalKeyboardKey.escape => true,
+      LogicalKeyboardKey.tab => false,
+      // A held shortcut must not type into the field it has opened.
+      _ when _typing => primaryFocus != _pressedIn,
       LogicalKeyboardKey.enter ||
       LogicalKeyboardKey.numpadEnter ||
-      LogicalKeyboardKey.space when !_typing => KeyEventResult.handled,
-      _ => KeyEventResult.ignored,
+      LogicalKeyboardKey.space => true,
+      _ => false,
     };
+    return stop ? KeyEventResult.handled : KeyEventResult.ignored;
   }
 
   @override

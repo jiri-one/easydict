@@ -305,7 +305,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Letters without Ctrl or Alt work when you are not typing in a text field.';
 
   @override
-  String get keysEverywhere => 'Everywhere';
+  String get keysGeneral => 'General';
 
   @override
   String get keysSwitchMode =>

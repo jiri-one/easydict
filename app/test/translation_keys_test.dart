@@ -6,7 +6,10 @@ import 'package:easydict/settings.dart';
 import 'package:easydict/translation_controller.dart';
 import 'package:easydict/ui/help_page.dart';
 import 'package:easydict/ui/home_page.dart';
+import 'package:easydict/ui/keyboard.dart';
+import 'package:easydict/ui/linux_window_frame.dart';
 import 'package:easydict/ui/translation_view.dart';
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +34,14 @@ void main() {
     controller = TranslationController(engine);
     SharedPreferences.setMockInitialValues({});
   });
+
+  final toolbar = find.byType(AdaptiveTextSelectionToolbar);
+
+  Future<void> openTextMenu(WidgetTester tester, Offset position) async {
+    await tester.tapAt(position, buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    expect(toolbar, findsOneWidget);
+  }
 
   Future<void> start(WidgetTester tester, Size size, [String text = '']) async {
     l10n = await tester.startApp(
@@ -106,6 +117,73 @@ void main() {
   }
 
   for (final size in [const Size(1249, 866), const Size(480, 800)]) {
+    testWidgets('Tab shows every button of a scrolled translation at $size', (
+      tester,
+    ) async {
+      engine.result = 'Dobrý den.\n' * 100;
+      await start(tester, size, 'Hello there.\n' * 100);
+      await tester.pressKey(end);
+      for (final label in [
+        l10n.edit,
+        l10n.newText,
+        l10n.showFullText,
+        l10n.copy,
+      ]) {
+        await tester.pressKey(tab);
+        expectButton(tester, label);
+      }
+      await tester.pressKey(tab);
+      expect(
+        find.descendant(
+          of: find.byType(LinuxHeaderBar),
+          matching: find.byWidgetPredicate(
+            (w) => w is FocusOutline && w.focused,
+          ),
+        ),
+        findsOneWidget,
+      );
+    }, variant: linux);
+
+    testWidgets('Escape closes the text menu before anything else at $size', (
+      tester,
+    ) async {
+      await start(tester, size);
+      await tester.enterText(field, 'Hello');
+      await openTextMenu(tester, tester.getCenter(field));
+      await tester.pressKey(esc);
+      expect(toolbar, findsNothing);
+      expectField(tester, 'Hello');
+      await tester.pressKey(enter, modifier: ctrl);
+      await openTextMenu(tester, wordBox(tester, 'Hello', 'Hello').center);
+      await tester.pressKey(esc);
+      expect(toolbar, findsNothing);
+      expect(area, findsOneWidget);
+      await tester.pressKey(esc);
+      expectField(tester, 'Hello', selected: true);
+    }, variant: linux);
+
+    testWidgets('A quick answer in another language has a cursor at $size', (
+      tester,
+    ) async {
+      engine.installed.add(Language.cze);
+      await start(tester, size, 'Hello there');
+      await tester.pressKey(right);
+      await tester.pressKey(LogicalKeyboardKey.digit3, modifier: alt);
+      expect(engine.requests.last.$2, Language.cze);
+      await checkWord(tester, 'Hello', language: Language.cze);
+    }, variant: linux);
+
+    testWidgets('The keypad translates and looks up a word at $size', (
+      tester,
+    ) async {
+      await start(tester, size);
+      await tester.enterText(field, 'Hello there');
+      await tester.pressKey(LogicalKeyboardKey.numpadEnter, modifier: ctrl);
+      await tester.pressKey(right);
+      await tester.pressKey(LogicalKeyboardKey.numpadEnter);
+      expectField(tester, 'there', selected: true);
+    }, variant: linux);
+
     testWidgets(
       'An existing result keeps focus on its Edit action after Help at $size',
       (tester) async {
@@ -219,7 +297,7 @@ void main() {
         engine.pending = null;
         await tester.pressKey(enter, modifier: ctrl);
         expectWords(tester);
-        await tester.pressKey(LogicalKeyboardKey.keyE);
+        expect(await tester.repeatIsStopped(LogicalKeyboardKey.keyE), isTrue);
         expectField(tester, 'Please keep this');
         await tester.pressKey(enter, modifier: ctrl);
         await tester.pressKey(esc);
@@ -363,6 +441,8 @@ void main() {
         await tester.selectWithMouse(box);
         await tester.pressKey(LogicalKeyboardKey.keyC, modifier: ctrl);
         expect(copied, 'Hello');
+        await tester.pressKey(enter);
+        expect(dictionary.searches, 0);
         await tester.pressKey(right);
         await tester.pressKey(LogicalKeyboardKey.keyC, modifier: ctrl);
         expect(copied, engine.result);
@@ -377,4 +457,19 @@ void main() {
       variant: linux,
     );
   }
+
+  testWidgets('A new text can be started below a scrolled form', (
+    tester,
+  ) async {
+    engine.installed.clear();
+    await start(tester, const Size(240, 490));
+    await tester.enterText(field, 'the dog');
+    for (var index = 0; index < 3; index++) {
+      await tester.pressKey(tab);
+    }
+    expectButton(tester, l10n.download);
+    await tester.pressKey(LogicalKeyboardKey.keyN, modifier: ctrl);
+    expectField(tester, '');
+    expect(field.hitTestable(), findsOneWidget);
+  }, variant: linux);
 }

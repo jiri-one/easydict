@@ -1,7 +1,7 @@
 import '../l10n/app_localizations.dart';
 
 Map<String, Map<String, String>> shortcutSections(AppLocalizations l10n) => {
-  l10n.keysEverywhere: {
+  l10n.keysGeneral: {
     l10n.keysSwitchMode: 'Alt+T / Ctrl+Page Up / Ctrl+Page Down',
     l10n.keysMenu: 'F10',
     l10n.keysSettings: 'Ctrl+,',

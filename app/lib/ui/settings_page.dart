@@ -140,13 +140,12 @@ class _Choice<T> extends StatelessWidget {
           if (box.maxWidth <
               MediaQuery.textScalerOf(context).scale(80) * options.length) {
             if (isLinuxDesktop) {
-              return desktopMenu<T>(
+              return desktopMenu(
                 tooltip: title,
-                onSelected: onChanged,
                 items: [
                   for (final MapEntry(:key, value: label) in options.entries)
                     DesktopMenuItem(
-                      value: key,
+                      onPressed: () => onChanged(key),
                       label: label,
                       checked: key == value,
                       autofocus: key == value,

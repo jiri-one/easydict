@@ -118,36 +118,38 @@ class _TranslationViewState extends State<TranslationView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) {
-        if (isLinuxDesktop) _trackFocus(context);
-        final body = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!isLinuxDesktop)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                child: directionPicker(l10n, controller),
+    return tabGroup(
+      ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) {
+          if (isLinuxDesktop) _trackFocus(context);
+          final body = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!isLinuxDesktop)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                  child: directionPicker(l10n, controller),
+                ),
+              Expanded(
+                child: controller.result == null
+                    ? LayoutBuilder(
+                        builder: (context, constraints) =>
+                            _input(context, l10n, constraints.maxHeight),
+                      )
+                    : _result(context, l10n),
               ),
-            Expanded(
-              child: controller.result == null
-                  ? LayoutBuilder(
-                      builder: (context, constraints) =>
-                          _input(context, l10n, constraints.maxHeight),
-                    )
-                  : _result(context, l10n),
-            ),
-          ],
-        );
-        if (!isLinuxDesktop || controller.editing || controller.translating) {
-          return body;
-        }
-        return CallbackShortcuts(
-          bindings: {const PressOnce(LogicalKeyboardKey.keyE): _edit},
-          child: body,
-        );
-      },
+            ],
+          );
+          if (!isLinuxDesktop || controller.editing || controller.translating) {
+            return body;
+          }
+          return CallbackShortcuts(
+            bindings: {const PressOnce(LogicalKeyboardKey.keyE): _edit},
+            child: body,
+          );
+        },
+      ),
     );
   }
 
@@ -158,7 +160,7 @@ class _TranslationViewState extends State<TranslationView> {
     final lineHeight = MediaQuery.textScalerOf(context).scale(27);
     Widget status(Widget button) =>
         isLinuxDesktop ? Focus(focusNode: _status, child: button) : button;
-    return ListView(
+    return scrollList(
       key: ValueKey(controller.editing),
       padding: const EdgeInsets.all(16),
       children: [
@@ -542,6 +544,7 @@ class _WordsState extends State<_Words> {
   void initState() {
     super.initState();
     widget.focus.addListener(_focusChanged);
+    _keepFocus();
   }
 
   @override
@@ -550,11 +553,14 @@ class _WordsState extends State<_Words> {
     if (widget.source != oldWidget.source) {
       _source = _Passage(widget.source, widget.from);
       _current = null;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _focusChanged();
-      });
+      _keepFocus();
     }
   }
+
+  /// New words can appear under a node that already has focus.
+  void _keepFocus() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) _focusChanged();
+  });
 
   @override
   void dispose() {
@@ -657,9 +663,13 @@ class _WordsState extends State<_Words> {
       if (!_selecting)
         const PressOnce(LogicalKeyboardKey.keyC, control: true): () =>
             copyText(context, widget.result),
+      if (_showCursor)
+        for (final key in const [
+          LogicalKeyboardKey.enter,
+          LogicalKeyboardKey.numpadEnter,
+        ])
+          SingleActivator(key): () => _lookUp(_current),
       if (widget.focus.hasPrimaryFocus) ...{
-        const SingleActivator(LogicalKeyboardKey.enter): () =>
-            _lookUp(_current),
         const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
             _move(_step(_current, -1)),
         const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
@@ -676,23 +686,30 @@ class _WordsState extends State<_Words> {
             _move(_step(null, -1)),
       },
     },
-    child: SelectionArea(
-      key: _area,
-      focusNode: widget.focus,
-      onSelectionChanged: (content) {
-        final selecting = content?.plainText.isNotEmpty ?? false;
-        if (_selecting != selecting) setState(() => _selecting = selecting);
-      },
-      child: NotificationListener<ScrollMetricsNotification>(
-        onNotification: (_) {
-          _reveal();
-          return false;
+    // Tab goes from the words to the buttons, wherever they are scrolled.
+    child: FocusTraversalOrder(
+      order: const NumericFocusOrder(0),
+      child: SelectionArea(
+        key: _area,
+        focusNode: widget.focus,
+        onSelectionChanged: (content) {
+          final selecting = content?.plainText.isNotEmpty ?? false;
+          if (_selecting != selecting) setState(() => _selecting = selecting);
         },
-        child: FocusOutline(
-          focused: _showCursor && _current == null,
-          child: widget.scrollView(
-            _paragraph(_source),
-            _paragraph(_translation),
+        child: FocusTraversalOrder(
+          order: const NumericFocusOrder(1),
+          child: NotificationListener<ScrollMetricsNotification>(
+            onNotification: (_) {
+              _reveal();
+              return false;
+            },
+            child: FocusOutline(
+              focused: _showCursor && _current == null,
+              child: widget.scrollView(
+                _paragraph(_source),
+                _paragraph(_translation),
+              ),
+            ),
           ),
         ),
       ),

@@ -20,6 +20,50 @@ void reveal(ScrollPosition position, double top, double bottom) {
   }
 }
 
+void showControl(FocusNode node) {
+  // A control taller than the viewport shows its start.
+  for (final edge in const [
+    ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+    ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+  ]) {
+    Scrollable.ensureVisible(node.context!, alignmentPolicy: edge);
+  }
+}
+
+FocusTraversalPolicy tabOrder(ValueChanged<FocusNode> show) =>
+    OrderedTraversalPolicy(
+      requestFocusCallback:
+          (node, {alignment, alignmentPolicy, curve, duration}) {
+            node.requestFocus();
+            show(node);
+          },
+    );
+
+final _tabOrder = tabOrder(showControl);
+
+/// Without its own group, scrolled content would mix with the header.
+Widget tabGroup(Widget child, [FocusTraversalPolicy? order]) => isLinuxDesktop
+    ? FocusTraversalGroup(policy: order ?? _tabOrder, child: child)
+    : child;
+
+/// Tab must reach controls outside the viewport.
+Widget scrollList({
+  Key? key,
+  ScrollController? controller,
+  EdgeInsets? padding,
+  required List<Widget> children,
+}) => isLinuxDesktop
+    ? SingleChildScrollView(
+        key: key,
+        controller: controller,
+        padding: padding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      )
+    : ListView(key: key, padding: padding, children: children);
+
 /// Two rings, because the outer one disappears on a filled control.
 class FocusOutline extends StatelessWidget {
   const FocusOutline({

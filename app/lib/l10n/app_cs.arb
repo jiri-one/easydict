@@ -83,7 +83,7 @@
   "filterShortcuts": "Hledat zkratku",
   "noShortcutFound": "Žádná zkratka neodpovídá.",
   "keysLettersNote": "Písmena bez Ctrl a Alt fungují, když zrovna nepíšete do textového pole.",
-  "keysEverywhere": "Všude",
+  "keysGeneral": "Obecné",
   "keysSwitchMode": "Přepnout mezi slovníkem a překladem textu",
   "keysMenu": "Otevřít nabídku",
   "keysSettings": "Otevřít nastavení",

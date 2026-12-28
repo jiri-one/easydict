@@ -115,14 +115,7 @@ void main() {
               }
             }
             if (width <= 533 && scale >= 24 / 14) {
-              expect(
-                find.byType(
-                  text
-                      ? PopupMenuButton<Direction>
-                      : PopupMenuButton<SearchMode>,
-                ),
-                findsOneWidget,
-              );
+              expect(find.byIcon(Icons.arrow_drop_down), findsOneWidget);
               expect(
                 first.top,
                 greaterThan(tester.getBottomLeft(find.byIcon(Icons.menu)).dy),

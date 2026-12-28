@@ -136,7 +136,7 @@
   "filterShortcuts": "Search shortcuts",
   "noShortcutFound": "No shortcut matches.",
   "keysLettersNote": "Letters without Ctrl or Alt work when you are not typing in a text field.",
-  "keysEverywhere": "Everywhere",
+  "keysGeneral": "General",
   "keysSwitchMode": "Switch between the dictionary and text translation",
   "keysMenu": "Open the menu",
   "keysSettings": "Open settings",

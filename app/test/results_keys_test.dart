@@ -33,8 +33,8 @@ class _Dictionary extends FakeDictionary {
     Entry entry(int i) => Entry(
       id: i,
       eng: query,
-      cze: '$query $i',
-      author: query == 'tall' && i == 1 ? 'author ' * 400 : null,
+      cze: query == 'long' ? 'long $i ' * 40 : '$query $i',
+      author: query == 'tall' && (i == 1 || i == 200) ? 'author ' * 400 : null,
       notes: i.isOdd ? 'n:' : null,
     );
     return SearchResult(
@@ -55,6 +55,7 @@ class _Dictionary extends FakeDictionary {
 void main() {
   const keyL = LogicalKeyboardKey.keyL;
   final field = find.byType(TextField);
+  final outline = find.byWidgetPredicate((w) => w is FocusOutline && w.focused);
   late _Dictionary dictionary;
   late AppLocalizations l10n;
   late TextField search;
@@ -63,9 +64,10 @@ void main() {
     WidgetTester tester,
     Size size, {
     String query = 'word',
+    bool clipboard = false,
   }) async {
     dictionary = _Dictionary();
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'clipboard_lookup': clipboard});
     l10n = await tester.startApp(
       HomePage(
         dictionary: dictionary,
@@ -86,9 +88,15 @@ void main() {
     expect(search.controller!.selection.textInside(text), text);
   }
 
+  Future<void> searchSlowly(WidgetTester tester, String text) async {
+    dictionary.delay = Completer<void>();
+    await tester.enterText(field, text);
+    await tester.pump(const Duration(milliseconds: 125));
+  }
+
   String focused(WidgetTester tester, {bool tall = false}) {
     final row = find.descendant(
-      of: find.byWidgetPredicate((w) => w is FocusOutline && w.focused),
+      of: outline,
       matching: find.byType(ExpansionTile),
     );
     final rect = tester.getRect(row);
@@ -103,9 +111,7 @@ void main() {
       tester,
     ) async {
       await start(tester, size);
-      dictionary.delay = Completer<void>();
-      await tester.enterText(field, 'new');
-      await tester.pump(const Duration(milliseconds: 125));
+      await searchSlowly(tester, 'new');
       await tester.tap(find.text('word 0'));
       await tester.pumpAndSettle();
       expect(focused(tester), 'word 0');
@@ -116,6 +122,79 @@ void main() {
       expect(focused(tester), 'new 0');
       await tester.pressKey(down, repeat: true);
       expect(focused(tester), 'new 2');
+    }, variant: linux);
+
+    for (final key in [LogicalKeyboardKey.f1, LogicalKeyboardKey.f10]) {
+      testWidgets('${key.keyLabel} can cover a disappearing row at $size', (
+        tester,
+      ) async {
+        await start(tester, size);
+        await searchSlowly(tester, 'new');
+        await tester.tap(find.text('word 0'));
+        await tester.pumpAndSettle();
+        await tester.pressKey(key);
+        dictionary.delay!.complete();
+        await tester.pumpAndSettle();
+        expect(search.focusNode!.hasFocus, isFalse);
+        await tester.pressKey(esc);
+        expectSearch('new');
+      }, variant: linux);
+    }
+
+    testWidgets('A newer choice cancels waiting for a result at $size', (
+      tester,
+    ) async {
+      String clipboard = 'other';
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async =>
+            call.method == 'Clipboard.getData' ? {'text': clipboard} : null,
+      );
+      Future<void> resume() async {
+        tester.binding
+          ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pumpAndSettle();
+      }
+
+      await start(tester, size, clipboard: true);
+      await searchSlowly(tester, 'new');
+      await tester.pressKey(down);
+      await tester.pressKey(LogicalKeyboardKey.keyF, modifier: ctrl);
+      dictionary.delay!.complete();
+      await tester.pumpAndSettle();
+      expectSearch('new');
+      await searchSlowly(tester, 'newer');
+      await tester.pressKey(down);
+      await resume();
+      dictionary.delay!.complete();
+      await tester.pumpAndSettle();
+      expectSearch('other');
+      clipboard = '???';
+      await resume();
+      expectSearch('other');
+    }, variant: linux);
+
+    testWidgets('A row survives a narrower window at $size', (tester) async {
+      await start(tester, size, query: 'long');
+      await tester.pressKey(down);
+      await tester.pressKey(end);
+      tester.view.physicalSize = const Size(298, 600);
+      await tester.pumpAndSettle();
+      expect(focused(tester, tall: true), startsWith('long 200'));
+      await tester.pressKey(up);
+      expect(focused(tester, tall: true), startsWith('long 199'));
+      await tester.pressKey(enter);
+      for (final icon in [Icons.volume_up_outlined, Icons.search, Icons.copy]) {
+        await tester.pressKey(tab);
+        expect(
+          find.descendant(of: outline, matching: find.byIcon(icon)),
+          findsOneWidget,
+          reason: '$icon',
+        );
+      }
+      await tester.pressKey(tab);
+      expect(focused(tester, tall: true), startsWith('long 200'));
     }, variant: linux);
 
     testWidgets('Reverse lookups still lead back to the translation at $size', (
@@ -129,7 +208,7 @@ void main() {
       await tester.pressKey(enter);
       expectSearch('second');
       await tester.pressKey(down);
-      await tester.pressKey(keyL);
+      expect(await tester.repeatIsStopped(keyL), isTrue);
       expectSearch('second 0');
       await tester.pressKey(esc);
       expect(
@@ -258,6 +337,32 @@ void main() {
       },
       variant: linux,
     );
+
+    testWidgets('Page Down reads tall last details to the end at $size', (
+      tester,
+    ) async {
+      await start(tester, size, query: 'tall');
+      await tester.pressKey(down);
+      await tester.pressKey(end);
+      await tester.pressKey(enter);
+      final position = tester
+          .state<ScrollableState>(
+            find
+                .descendant(
+                  of: find.byType(ResultsView),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          )
+          .position;
+      for (var page = 0; page < 6; page++) {
+        final before = position.pixels;
+        await tester.pressKey(pageDown);
+        expect(position.pixels, greaterThanOrEqualTo(before));
+      }
+      expect(position.pixels, position.maxScrollExtent);
+      expect(find.text(l10n.copy).hitTestable(), findsOneWidget);
+    }, variant: linux);
 
     testWidgets('The next row can be beyond a screenful of details at $size', (
       tester,

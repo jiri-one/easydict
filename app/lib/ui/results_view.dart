@@ -46,7 +46,9 @@ class _Row {
 
   Rect? get bounds {
     final box = key.currentContext?.findRenderObject() as RenderBox?;
-    return box == null ? null : Offset(0, scrollOffsetOf(box)) & box.size;
+    // Focus keeps a row alive outside the laid-out part, with an old offset.
+    if (box == null || !box.localToGlobal(Offset.zero).isFinite) return null;
+    return Offset(0, scrollOffsetOf(box)) & box.size;
   }
 }
 
@@ -68,10 +70,25 @@ class ResultsViewState extends State<ResultsView> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!isLinuxDesktop) return;
+    // Rows change their height with the window and push the focused one away.
+    MediaQuery.sizeOf(context);
+    final focused = _focused;
+    if (focused < 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _focused == focused) _goTo(focused);
+    });
+  }
+
+  @override
   void dispose() {
     _scroll.dispose();
     super.dispose();
   }
+
+  int get _focused => _rows.indexWhere((row) => row.focus?.hasFocus ?? false);
 
   void focusFirst() => _goTo(0);
 
@@ -105,12 +122,17 @@ class ResultsViewState extends State<ResultsView> {
     // The end of a lazy list is an estimate until the last row is built.
     while (row.bounds == null) {
       final position = _scroll.position;
+      final page = position.viewportDimension;
       final before = index == 0 ? null : rows[index - 1].bounds;
       final after = rows.elementAtOrNull(index + 1)?.bounds;
       final target = switch ((before, after)) {
         (Rect(:final bottom), _) => bottom,
-        (_, Rect(:final top)) => top - position.viewportDimension,
-        _ => index == 0 ? 0.0 : position.maxScrollExtent,
+        (_, Rect(:final top)) => top - page,
+        _ when index == 0 => 0.0,
+        _ when index == rows.length - 1 => position.maxScrollExtent,
+        _ when rows.take(index).any((row) => row.bounds != null) =>
+          position.pixels + page,
+        _ => position.pixels - page,
       };
       final offset = target.clamp(0.0, position.maxScrollExtent);
       if (offset == position.pixels) return;
@@ -126,7 +148,7 @@ class ResultsViewState extends State<ResultsView> {
     final rows = _rows;
     final position = _scroll.position;
     final page = position.viewportDimension * 0.85 * direction;
-    final y = rows[index].bounds!.top.clamp(
+    final y = (rows[index].bounds?.top ?? position.pixels).clamp(
       position.pixels,
       position.pixels + position.viewportDimension,
     );
@@ -152,10 +174,8 @@ class ResultsViewState extends State<ResultsView> {
         distance = delta;
       }
     }
-    if (nearest == index) {
-      nearest = (index + direction).clamp(0, rows.length - 1);
-    }
-    _goTo(nearest);
+    if (nearest == index) nearest += direction;
+    if (nearest >= 0) _goTo(nearest);
   }
 
   Map<ShortcutActivator, VoidCallback> _rowKeys(int index) {
@@ -558,36 +578,34 @@ class _NoResults extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     const padding = EdgeInsets.all(24);
-    final buttons = [
-      Text(
-        l10n.noResults(result.query),
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.titleMedium,
-      ),
-      const SizedBox(height: 16),
-      if (result.mode != SearchMode.fulltext)
+    return scrollList(
+      key: isLinuxDesktop ? ObjectKey(result) : null,
+      padding: padding,
+      children: [
+        Text(
+          l10n.noResults(result.query),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 16),
+        if (result.mode != SearchMode.fulltext)
+          Center(
+            child: TextButton(
+              onPressed: () => onModeChange(SearchMode.fulltext),
+              child: Text(l10n.searchAnywhere),
+            ),
+          ),
         Center(
           child: TextButton(
-            onPressed: () => onModeChange(SearchMode.fulltext),
-            child: Text(l10n.searchAnywhere),
+            onPressed: () => onLanguageChange(result.language.other),
+            child: Text(
+              result.language == Language.eng
+                  ? l10n.searchInCzech
+                  : l10n.searchInEnglish,
+            ),
           ),
         ),
-      Center(
-        child: TextButton(
-          onPressed: () => onLanguageChange(result.language.other),
-          child: Text(
-            result.language == Language.eng
-                ? l10n.searchInCzech
-                : l10n.searchInEnglish,
-          ),
-        ),
-      ),
-    ];
-    if (!isLinuxDesktop) return ListView(padding: padding, children: buttons);
-    return SingleChildScrollView(
-      key: ObjectKey(result),
-      padding: padding,
-      child: Column(children: buttons),
+      ],
     );
   }
 }

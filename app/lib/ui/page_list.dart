@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../desktop_font.dart';
+import 'keyboard.dart';
 import 'linux_window_frame.dart';
 
 Future<void> openPage(BuildContext context, Widget page) =>
@@ -73,19 +74,8 @@ class PageList extends StatefulWidget {
 class _PageListState extends State<PageList> {
   final _back = FocusNode();
   final _scroll = ScrollController();
-  late final _traversal = WidgetOrderTraversalPolicy(
-    requestFocusCallback:
-        (node, {alignment, alignmentPolicy, curve, duration}) {
-          node.requestFocus();
-          if (node == _back) return _scroll.jumpTo(0);
-          // Tab can wrap, or target a control taller than the viewport.
-          for (final edge in [
-            ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-            ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-          ]) {
-            Scrollable.ensureVisible(node.context!, alignmentPolicy: edge);
-          }
-        },
+  late final _order = tabOrder(
+    (node) => node == _back ? _scroll.jumpTo(0) : showControl(node),
   );
 
   @override
@@ -100,23 +90,26 @@ class _PageListState extends State<PageList> {
     final page = Scaffold(
       appBar: pageHeader(context, widget.title, _back),
       body: SafeArea(
-        child: isLinuxDesktop
-            // Tab must reach controls outside the viewport.
-            ? SingleChildScrollView(
-                controller: _scroll,
-                padding: widget.padding,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: widget.children,
-                ),
-              )
-            : ListView(padding: widget.padding, children: widget.children),
+        child: tabGroup(
+          scrollList(
+            controller: _scroll,
+            padding: widget.padding,
+            children: widget.children,
+          ),
+          _order,
+        ),
       ),
     );
     return isLinuxDesktop
         ? CallbackShortcuts(
             bindings: scrollKeys(context, _scroll, back: _back),
-            child: FocusTraversalGroup(policy: _traversal, child: page),
+            child: NotificationListener<ScrollMetricsNotification>(
+              onNotification: (_) {
+                if (primaryFocus?.context != null) showControl(primaryFocus!);
+                return false;
+              },
+              child: tabGroup(page, _order),
+            ),
           )
         : page;
   }

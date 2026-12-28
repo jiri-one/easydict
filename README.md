@@ -32,7 +32,7 @@ On Linux, the menu and tooltips show keyboard shortcuts. Press Ctrl+? to see the
 
 | Keys | Action |
 | --- | --- |
-| **Everywhere** | |
+| **General** | |
 | Alt+T / Ctrl+Page Up / Ctrl+Page Down | Switch between the dictionary and text translation |
 | F10 | Open the menu |
 | Ctrl+, | Open settings |

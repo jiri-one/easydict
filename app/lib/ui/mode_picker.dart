@@ -53,14 +53,13 @@ class ModePicker<T> extends StatelessWidget {
 
   Widget dropdown(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
-    return desktopMenu<T>(
+    return desktopMenu(
       tooltip: '$title: ${labels[mode]}',
       keys: 'Alt+1 / Alt+2 / Alt+3',
-      onSelected: onChanged,
       items: [
         for (final (index, entry) in labels.entries.indexed)
           DesktopMenuItem(
-            value: entry.key,
+            onPressed: () => onChanged(entry.key),
             label: entry.value,
             keys: 'Alt+${index + 1}',
             autofocus: mode == entry.key,

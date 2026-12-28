@@ -2,35 +2,34 @@ import 'package:material_ui/material_ui.dart';
 
 import 'keyboard.dart';
 
-Widget desktopMenu<T>({
-  GlobalKey<PopupMenuButtonState<T>>? key,
+Widget desktopMenu({
+  GlobalKey<PopupMenuButtonState<void>>? key,
   required String tooltip,
   String? keys,
   required Widget child,
-  required List<DesktopMenuItem<T>> items,
-  required ValueChanged<T> onSelected,
-}) => PopupMenuButton<T>(
+  required List<DesktopMenuItem> items,
+}) => PopupMenuButton<void>(
   key: key,
   tooltip: '',
   position: PopupMenuPosition.under,
   popUpAnimationStyle: AnimationStyle.noAnimation,
   constraints: const BoxConstraints(minWidth: 160, maxWidth: 460),
   itemBuilder: (_) => items,
-  onSelected: onSelected,
   child: desktopTooltip(tooltip, keys: keys, child: focusInside(child)),
 );
 
-class DesktopMenuItem<T> extends PopupMenuEntry<T> {
+class DesktopMenuItem extends PopupMenuEntry<void> {
   const DesktopMenuItem({
     super.key,
-    required this.value,
+    required this.onPressed,
     required this.label,
     this.keys,
     this.checked,
     this.autofocus = false,
   });
 
-  final T value;
+  // PopupMenuButton drops the choice when a resize replaces the button.
+  final VoidCallback onPressed;
   final String label;
   final String? keys;
   final bool? checked;
@@ -40,13 +39,13 @@ class DesktopMenuItem<T> extends PopupMenuEntry<T> {
   double get height => 48;
 
   @override
-  bool represents(T? value) => this.value == value;
+  bool represents(void value) => false;
 
   @override
-  State<DesktopMenuItem<T>> createState() => _DesktopMenuItemState<T>();
+  State<DesktopMenuItem> createState() => _DesktopMenuItemState();
 }
 
-class _DesktopMenuItemState<T> extends State<DesktopMenuItem<T>> {
+class _DesktopMenuItemState extends State<DesktopMenuItem> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -61,7 +60,10 @@ class _DesktopMenuItemState<T> extends State<DesktopMenuItem<T>> {
       checked: widget.checked,
       child: TextButton(
         autofocus: widget.autofocus,
-        onPressed: () => Navigator.pop(context, widget.value),
+        onPressed: () {
+          Navigator.pop(context);
+          widget.onPressed();
+        },
         style: ButtonStyle(
           shape: const WidgetStatePropertyAll(RoundedRectangleBorder()),
           minimumSize: WidgetStatePropertyAll(Size(0, widget.height)),

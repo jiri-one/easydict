@@ -282,7 +282,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(l10n.keysSpeakTranslation), findsOneWidget);
       expect(find.text(l10n.keysChooseTranslation), findsNothing);
-      expect(find.text(l10n.keysEverywhere), findsNothing);
+      expect(find.text(l10n.keysGeneral), findsNothing);
       expect(tester.page.pixels, 0);
       await tester.enterText(field, 'CTRL+N');
       await tester.pumpAndSettle();
@@ -430,16 +430,9 @@ void main() {
   ) async {
     await start(tester);
     await tester.pressKey(LogicalKeyboardKey.keyT, modifier: alt);
-    await tester.sendKeyDownEvent(enter);
-    expect(await tester.sendKeyRepeatEvent(enter), isFalse);
-    await tester.sendKeyUpEvent(enter);
+    expect(await tester.repeatIsStopped(enter), isFalse);
     await tester.pressKey(LogicalKeyboardKey.f10);
-    await tester.sendKeyDownEvent(enter);
-    await tester.pumpAndSettle();
-    expect(find.byType(SettingsPage), findsOneWidget);
-    expect(await tester.sendKeyRepeatEvent(enter), isTrue);
-    await tester.sendKeyUpEvent(enter);
-    await tester.pumpAndSettle();
+    expect(await tester.repeatIsStopped(enter), isTrue);
     expect(find.byType(SettingsPage), findsOneWidget);
   }, variant: linux);
 
@@ -550,6 +543,61 @@ void main() {
     },
     variant: linux,
   );
+
+  testWidgets('A dropdown keeps its choice when the window widens', (
+    tester,
+  ) async {
+    await start(tester, width: 200);
+    await tester.tap(find.text(l10n.modeStartsWith));
+    await tester.pumpAndSettle();
+    await tester.pressKey(down);
+    tester.view.physicalSize = const Size(1249, 600);
+    await tester.pumpAndSettle();
+    await tester.pressKey(enter);
+    expect(
+      tester
+          .widget<SegmentedButton<SearchMode>>(
+            find.byType(SegmentedButton<SearchMode>),
+          )
+          .selected,
+      {SearchMode.wholeWord},
+    );
+    tester.view.physicalSize = const Size(200, 600);
+    await tester.pressKey(LogicalKeyboardKey.comma, modifier: ctrl);
+    await tester.tap(find.text(l10n.modeStartsWith));
+    await tester.pumpAndSettle();
+    await tester.pressKey(down);
+    tester.view.physicalSize = const Size(1249, 600);
+    await tester.pumpAndSettle();
+    await tester.pressKey(enter);
+    expect(settings.mode, SearchMode.wholeWord);
+    expect(outline, findsOneWidget);
+    for (final label in [l10n.english, l10n.czech, l10n.modeStartsWith]) {
+      await tester.pressKey(tab);
+      expect(
+        find.descendant(of: outline, matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
+  }, variant: linux);
+
+  testWidgets('A failed download leaves Retry in a narrow window', (
+    tester,
+  ) async {
+    final engine = translation.engine as FakeTranslation;
+    engine.installed.clear();
+    await start(tester, width: 298, textScale: 24 / 14);
+    await tester.pressKey(LogicalKeyboardKey.comma, modifier: ctrl);
+    for (var index = 0; index < 4; index++) {
+      await tester.pressKey(tab);
+    }
+    await tester.pressKey(enter);
+    engine.downloads.values.single.completeError(Exception('offline'));
+    await tester.pumpAndSettle();
+    final retry = find.text(l10n.retry);
+    expect(find.descendant(of: outline, matching: retry), findsOneWidget);
+    expect(retry.hitTestable(), findsOneWidget);
+  }, variant: linux);
 
   testWidgets('The phone retains its app bar and three menu commands', (
     tester,

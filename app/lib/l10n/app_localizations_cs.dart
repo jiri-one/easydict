@@ -306,7 +306,7 @@ class AppLocalizationsCs extends AppLocalizations {
       'Písmena bez Ctrl a Alt fungují, když zrovna nepíšete do textového pole.';
 
   @override
-  String get keysEverywhere => 'Všude';
+  String get keysGeneral => 'Obecné';
 
   @override
   String get keysSwitchMode => 'Přepnout mezi slovníkem a překladem textu';
