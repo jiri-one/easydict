@@ -58,6 +58,9 @@ class _HomePageState extends State<HomePage> {
   final _text = TextEditingController();
   final _focus = FocusNode();
   final _resultsFocus = FocusNode(skipTraversal: true, canRequestFocus: false);
+  final _results = GlobalKey<ResultsViewState>();
+  bool _enterResults = false;
+  bool _returnOnEscape = false;
   final _menu = GlobalKey<PopupMenuButtonState<VoidCallback>>();
   late final DictionarySearch _search;
   late final Listenable _changes;
@@ -76,6 +79,7 @@ class _HomePageState extends State<HomePage> {
       language: widget.settings.language,
       mode: widget.settings.mode,
     );
+    if (isLinuxDesktop) _search.addListener(_searchChanged);
     final dictionary = widget.dictionary;
     _changes = Listenable.merge([
       _search,
@@ -122,12 +126,14 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _showTranslator = translator;
       _canReturn = canReturn;
+      _returnOnEscape = !translator && canReturn;
+      _enterResults = false;
     });
     if (!_isDesktop) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
       if (!_showTranslator) {
-        _focus.requestFocus();
+        _focusSearch();
       } else if (widget.translation!.editing) {
         _translationFocus.requestFocus();
       }
@@ -140,6 +146,7 @@ class _HomePageState extends State<HomePage> {
   void _back() => _showMode(!_showTranslator);
 
   void _lookUpText(String text) {
+    _returnOnEscape = false;
     _search.lookUpText(text);
     _displayQuery(_search.query);
   }
@@ -147,7 +154,10 @@ class _HomePageState extends State<HomePage> {
   void _displayQuery(String text) {
     _text.value = TextEditingValue(
       text: text,
-      selection: TextSelection.collapsed(offset: text.length),
+      selection: TextSelection(
+        baseOffset: isLinuxDesktop ? 0 : text.length,
+        extentOffset: text.length,
+      ),
     );
   }
 
@@ -188,9 +198,22 @@ class _HomePageState extends State<HomePage> {
   void _lookUp(String text, Language language) {
     _displayQuery(text);
     _search.lookUp(text, language);
+    if (isLinuxDesktop) _focus.requestFocus();
+  }
+
+  void _focusSearch() {
+    _focus.requestFocus();
+    if (isLinuxDesktop) {
+      _text.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _text.text.length,
+      );
+    }
   }
 
   void _clear() {
+    _returnOnEscape = false;
+    _enterResults = false;
     _text.clear();
     _search.query = '';
     _focus.requestFocus();
@@ -198,15 +221,83 @@ class _HomePageState extends State<HomePage> {
 
   void _escape() {
     final controller = widget.translation!;
-    controller.edit(clear: !controller.translating);
+    final select =
+        isLinuxDesktop && !controller.editing && !controller.translating;
+    controller.edit(clear: !controller.translating && !select);
+    if (select) {
+      controller.input.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: controller.input.text.length,
+      );
+    }
     _translationFocus.requestFocus();
   }
 
-  void _focusResults() {
+  void _searchChanged() {
+    if (_resultsFocus.hasFocus &&
+        !_showTranslator &&
+        ModalRoute.of(context)?.isCurrent != false) {
+      _focusSearch();
+    }
+    if (_enterResults && !_search.pending) _focusResults();
+  }
+
+  Future<void> _focusResults() async {
+    _enterResults = _search.pending;
+    if (_enterResults) return;
+    final query = _search.query;
+    // The answer can arrive before the list rebuilds.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted ||
+        !_focus.hasPrimaryFocus ||
+        _showTranslator ||
+        _search.query != query ||
+        ModalRoute.of(context)?.isCurrent == false) {
+      return;
+    }
+    if (!_search.result.isEmpty) {
+      _results.currentState?.focusFirst();
+      return;
+    }
     final first = _resultsFocus.traversalDescendants.firstOrNull;
     if (first != null) {
       FocusTraversalPolicy.defaultTraversalRequestFocusCallback(first);
     }
+  }
+
+  KeyEventResult _resultsKey(FocusNode focus, KeyEvent event) {
+    final keyboard = HardwareKeyboard.instance;
+    if (event is KeyUpEvent ||
+        keyboard.isControlPressed ||
+        keyboard.isShiftPressed ||
+        keyboard.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    if (keyboard.isAltPressed) {
+      if (const [
+        LogicalKeyboardKey.digit1,
+        LogicalKeyboardKey.digit2,
+        LogicalKeyboardKey.digit3,
+      ].contains(key)) {
+        _focusSearch();
+      }
+      return KeyEventResult.ignored;
+    }
+    if (!_search.result.isEmpty ||
+        (key != LogicalKeyboardKey.arrowUp &&
+            key != LogicalKeyboardKey.arrowDown)) {
+      return KeyEventResult.ignored;
+    }
+    final buttons = focus.traversalDescendants.toList();
+    final index = buttons.indexWhere((node) => node.hasFocus);
+    final next = index + (key == LogicalKeyboardKey.arrowUp ? -1 : 1);
+    if (next < 0) {
+      _focusSearch();
+    } else if (next < buttons.length) {
+      FocusTraversalPolicy.defaultTraversalRequestFocusCallback(buttons[next]);
+    }
+    return KeyEventResult.handled;
   }
 
   @override
@@ -284,9 +375,19 @@ class _HomePageState extends State<HomePage> {
       },
       child: CallbackShortcuts(
         bindings: {
-          const SingleActivator(LogicalKeyboardKey.escape): _showTranslator
+          SingleActivator(
+            LogicalKeyboardKey.escape,
+            includeRepeats: !isLinuxDesktop,
+          ): _showTranslator
               ? _escape
-              : _clear,
+              : () => isLinuxDesktop && _returnOnEscape ? _back() : _clear(),
+          if (isLinuxDesktop && !_showTranslator)
+            const SingleActivator(
+              LogicalKeyboardKey.keyP,
+              alt: true,
+              includeRepeats: false,
+            ): () =>
+                _results.currentState?.speakHeadword(),
           if (_showTranslator && _isDesktop)
             const SingleActivator(LogicalKeyboardKey.enter, control: true):
                 translator!.translate,
@@ -454,7 +555,11 @@ class _HomePageState extends State<HomePage> {
               : null,
         ),
         Expanded(
-          child: Focus(focusNode: _resultsFocus, child: _body(l10n)),
+          child: Focus(
+            focusNode: _resultsFocus,
+            onKeyEvent: isLinuxDesktop ? _resultsKey : null,
+            child: _body(l10n),
+          ),
         ),
       ],
     ),
@@ -515,7 +620,12 @@ class _HomePageState extends State<HomePage> {
       focusNode: _focus,
       autofocus: _isDesktop && !_showTranslator,
       textInputAction: TextInputAction.search,
-      onChanged: (text) => _search.query = text,
+      onChanged: (text) {
+        _returnOnEscape = false;
+        _enterResults = false;
+        _search.query = text;
+      },
+      onEditingComplete: isLinuxDesktop ? _focusResults : null,
       decoration: InputDecoration(
         hintText: l10n.searchHint,
         prefixIcon: const Icon(Icons.search),
@@ -524,7 +634,7 @@ class _HomePageState extends State<HomePage> {
           builder: (context, _) => _text.text.isEmpty
               ? const SizedBox.shrink()
               : IconButton(
-                  tooltip: l10n.clear,
+                  tooltip: withKeys(l10n.clear, 'Esc'),
                   icon: const Icon(Icons.clear),
                   onPressed: _clear,
                 ),
@@ -535,15 +645,26 @@ class _HomePageState extends State<HomePage> {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       ),
     );
-    return isLinuxDesktop
-        ? CallbackShortcuts(
-            bindings: {
-              const SingleActivator(LogicalKeyboardKey.arrowDown):
-                  _focusResults,
-            },
-            child: field,
-          )
-        : field;
+    if (!isLinuxDesktop) return field;
+    return Focus(
+      canRequestFocus: false,
+      onKeyEvent: (_, event) {
+        final keyboard = HardwareKeyboard.instance;
+        if (!_focus.hasPrimaryFocus ||
+            keyboard.isAltPressed ||
+            keyboard.isShiftPressed ||
+            keyboard.isControlPressed ||
+            keyboard.isMetaPressed ||
+            event is KeyUpEvent ||
+            (event.logicalKey != LogicalKeyboardKey.arrowDown &&
+                event.logicalKey != LogicalKeyboardKey.enter)) {
+          return KeyEventResult.ignored;
+        }
+        if (event is KeyDownEvent) _focusResults();
+        return KeyEventResult.handled;
+      },
+      child: field,
+    );
   }
 
   Widget _body(AppLocalizations l10n) {
@@ -551,7 +672,13 @@ class _HomePageState extends State<HomePage> {
       return Center(child: Text(l10n.searchError));
     }
     if (_search.query.trim().isEmpty) {
-      return _FrontPage(entryCount: widget.dictionary.entryCount);
+      final page = _FrontPage(entryCount: widget.dictionary.entryCount);
+      if (!isLinuxDesktop) return page;
+      return ListenableBuilder(
+        listenable: _resultsFocus,
+        builder: (_, _) =>
+            FocusOutline(focused: _resultsFocus.hasFocus, child: page),
+      );
     }
     // No result yet: with the copy of the dictionary still on its way, "nothing
     // found" would stay there for seconds.
@@ -559,7 +686,9 @@ class _HomePageState extends State<HomePage> {
       return const SizedBox.shrink();
     }
     return ResultsView(
+      key: isLinuxDesktop ? _results : null,
       result: _search.result,
+      onSearch: _focusSearch,
       onLookUp: _lookUp,
       onModeChange: (mode) => _search.mode = mode,
       onLanguageChange: (language) => _search.language = language,

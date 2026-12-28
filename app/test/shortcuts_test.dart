@@ -1,9 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:easydict/app.dart';
 import 'package:easydict/data/dictionary.dart';
-import 'package:easydict/desktop_font.dart';
 import 'package:easydict/l10n/app_localizations.dart';
 import 'package:easydict/settings.dart';
 import 'package:easydict/translation_controller.dart';
@@ -23,35 +21,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_dictionary.dart';
 import 'fake_translation.dart';
-
-const ctrl = LogicalKeyboardKey.controlLeft;
-const alt = LogicalKeyboardKey.altLeft;
-const shift = LogicalKeyboardKey.shiftLeft;
-const esc = LogicalKeyboardKey.escape;
-const enter = LogicalKeyboardKey.enter;
-const tab = LogicalKeyboardKey.tab;
-const up = LogicalKeyboardKey.arrowUp;
-const down = LogicalKeyboardKey.arrowDown;
-const pageUp = LogicalKeyboardKey.pageUp;
-const pageDown = LogicalKeyboardKey.pageDown;
+import 'linux_app.dart';
 
 extension on WidgetTester {
-  Future<void> pressKey(
-    LogicalKeyboardKey key, {
-    LogicalKeyboardKey? modifier,
-    bool repeat = false,
-  }) async {
-    if (modifier != null) await sendKeyDownEvent(modifier);
-    await sendKeyDownEvent(key);
-    if (repeat) {
-      await pumpAndSettle();
-      await sendKeyRepeatEvent(key);
-    }
-    await sendKeyUpEvent(key);
-    if (modifier != null) await sendKeyUpEvent(modifier);
-    await pumpAndSettle();
-  }
-
   Future<void> shortcuts({bool repeat = false}) async {
     await sendKeyDownEvent(ctrl);
     await sendKeyDownEvent(shift);
@@ -107,7 +79,6 @@ extension on WidgetTester {
 }
 
 void main() {
-  final linux = TargetPlatformVariant.only(TargetPlatform.linux);
   final field = find.byType(TextField);
   final outline = find.byWidgetPredicate((w) => w is FocusOutline && w.focused);
   late Settings settings;
@@ -127,13 +98,9 @@ void main() {
     String language = 'en',
     double width = 1249,
     double height = 600,
+    double textScale = 1,
     Brightness brightness = Brightness.light,
   }) async {
-    tester.view.physicalSize = Size(width, height);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final locale = Locale(language);
-    l10n = await AppLocalizations.delegate.load(locale);
     final messenger = tester.binding.defaultBinaryMessenger;
     const channel = MethodChannel('window_manager');
     messenger.setMockMethodCallHandler(channel, (call) async {
@@ -141,26 +108,17 @@ void main() {
       return null;
     });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-    final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorKey: navigator,
-        theme: appTheme(brightness),
-        locale: locale,
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        builder: isLinuxDesktop
-            ? (_, child) =>
-                  LinuxWindowFrame(navigatorKey: navigator, child: child!)
-            : null,
-        home: HomePage(
-          dictionary: FakeDictionary('test'),
-          settings: settings,
-          translation: translation,
-        ),
+    l10n = await tester.startApp(
+      HomePage(
+        dictionary: FakeDictionary('test'),
+        settings: settings,
+        translation: translation,
       ),
+      size: Size(width, height),
+      textScale: textScale,
+      language: language,
+      brightness: brightness,
     );
-    await tester.pumpAndSettle();
   }
 
   test('The README table matches the English list', () async {
@@ -535,9 +493,7 @@ void main() {
   testWidgets(
     'The header dropdown is fully keyboard controlled even in a small window',
     (tester) async {
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await start(tester, width: 200, height: 600);
+      await start(tester, width: 200, textScale: 2);
       await tester.pressKey(tab, modifier: shift);
       await tester.pressKey(tab, modifier: shift);
       expect(outline, findsOneWidget);
@@ -560,9 +516,7 @@ void main() {
   testWidgets(
     'A narrow settings dropdown opens, changes and closes by keyboard',
     (tester) async {
-      tester.platformDispatcher.textScaleFactorTestValue = 24 / 14;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await start(tester, width: 200);
+      await start(tester, width: 200, textScale: 24 / 14);
       await tester.pressKey(LogicalKeyboardKey.comma, modifier: ctrl);
       await tester.pressKey(tab);
       await tester.pressKey(tab);

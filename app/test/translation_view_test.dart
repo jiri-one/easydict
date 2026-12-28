@@ -342,12 +342,14 @@ void main() {
     await key(LogicalKeyboardKey.arrowLeft, alt);
     expect(find.text(l10n.copy), findsOneWidget);
     await key(esc);
+    expect(input(tester), 'Hello');
+    await key(esc);
     expect(input(tester), isEmpty);
     await tester.enterText(field, 'řeka');
     await key(LogicalKeyboardKey.enter, ctrl);
     await tap(tester, l10n.download);
     await key(esc);
-    expect(input(tester), isEmpty);
+    expect(input(tester), 'řeka');
     engine.downloads[Language.cze]!.complete();
     await tester.pumpAndSettle();
     expect(engine.installed, contains(Language.cze));
