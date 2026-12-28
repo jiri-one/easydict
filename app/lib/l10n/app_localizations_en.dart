@@ -40,6 +40,99 @@ class AppLocalizationsEn extends AppLocalizations {
   String get czech => 'Czech';
 
   @override
+  String get translateText => 'Text translation';
+
+  @override
+  String get dictionary => 'Dictionary';
+
+  @override
+  String get sourceLanguage => 'Source language';
+
+  @override
+  String get detectLanguage => 'Detect language';
+
+  @override
+  String get fromEnglish => 'From English';
+
+  @override
+  String get fromCzech => 'From Czech';
+
+  @override
+  String detected(String language) {
+    return 'Detected: $language';
+  }
+
+  @override
+  String get translationHint => 'Type or paste text…';
+
+  @override
+  String get paste => 'Paste';
+
+  @override
+  String get translate => 'Translate';
+
+  @override
+  String get translating => 'Translating…';
+
+  @override
+  String get translationError => 'Could not translate the text.';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get newText => 'New text';
+
+  @override
+  String get showFullText => 'Show full text';
+
+  @override
+  String get machineTranslation =>
+      'This machine translation uses Mozilla’s models and may contain mistakes.';
+
+  @override
+  String get modelInfo =>
+      'Download Mozilla’s open translation model once. You can then translate offline.';
+
+  @override
+  String get download => 'Download';
+
+  @override
+  String downloading(int progress) {
+    return 'Downloading… $progress%';
+  }
+
+  @override
+  String get downloadError =>
+      'Download failed. Try again to continue where it stopped.';
+
+  @override
+  String onDisk(int size) {
+    return '$size MB on disk';
+  }
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get helpTranslation =>
+      'Type or paste your text and choose Translate. EasyDict detects the language, or you can choose it yourself. Tap a word in either text to look it up, then use Back to return to the translation.';
+
+  @override
+  String get helpTranslationDesktop =>
+      'Run “easydict --translate TEXT” to translate TEXT right away.';
+
+  @override
+  String get helpTranslationOffline =>
+      'EasyDict works offline. You only need the internet to download each translation model once.';
+
+  @override
+  String get modelCredits => 'Firefox Translations models by Mozilla (MPL 2.0)';
+
+  @override
   String get searchingEnglish =>
       'Searching English words, tap to switch to Czech';
 
@@ -111,11 +204,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only the best matches are shown. Type more to narrow the search.';
 
   @override
-  String showMore(int count) {
-    return 'Show $count more';
-  }
-
-  @override
   String get settings => 'Settings';
 
   @override
@@ -123,12 +211,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get about => 'About';
-
-  @override
-  String get notes => 'Labels';
-
-  @override
-  String get special => 'Note';
 
   @override
   String get author => 'Translated by';
@@ -211,14 +293,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpShortcuts =>
-      'Ctrl+F or Ctrl+L · Focus the search field\n↓ from the search field · Go to the results\nTab or Shift+Tab · Move between controls\nEnter · Activate the focused control\nAlt+1, 2 or 3 · Change the search mode\nAlt+L · Switch the search language\nF10 · Open the menu\nCtrl+, · Open settings\nF1 or Ctrl+? · Open help\nEsc · Clear the search or go back\nAlt+← · Go back\nCtrl+W · Go back or close the window\nCtrl+Q · Close the window';
-
-  @override
-  String get helpTipsOffline => 'EasyDict works offline.';
+      'Ctrl+F or Ctrl+L · Focus the search field\n↓ from the search field · Go to the results\nTab or Shift+Tab · Move between controls\nEnter · Activate the focused control\nAlt+1, 2 or 3 · Change the search mode\nAlt+L · Switch the search language\nAlt+T · Switch between dictionary and translator\nCtrl+Enter · Translate the text\nF10 · Open the menu\nCtrl+, · Open settings\nF1 or Ctrl+? · Open help\nEsc · Clear the search or go back\nEsc in the translator · Cancel the translation or clear the text\nAlt+← · Go back or close the window\nCtrl+W · Go back or close the window\nCtrl+Q · Close the window';
 
   @override
   String get helpTipsAndroid =>
-      'Select a word in any app and choose “Look up in EasyDict” from the menu.';
+      'Select text in any app and choose “Look up in EasyDict”. Selections of more than five words open in the translator.';
 
   @override
   String get helpTipsWeb =>

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -71,7 +72,7 @@ class AboutPage extends StatelessWidget {
               leading: const Icon(Icons.gavel),
               title: Text(l10n.licenses),
               subtitle: const Text(
-                'GNU GPL 3, GNU FDL 1.1, GNU GPL 2, CC BY-SA 4.0, LGPL 2.1, CC0, Boost, BSD, MIT, MIT-0, Apache 2.0',
+                'GNU GPL 3, GNU FDL 1.1, GNU GPL 2, CC BY-SA 4.0, MPL 2.0, LGPL 2.1, CC0, Boost, BSD, MIT, MIT-0, Apache 2.0',
               ),
               onTap: () => _showLicenses(context, l10n.appTitle),
             ),
@@ -84,6 +85,12 @@ class AboutPage extends StatelessWidget {
                 'hts_engine • miniaudio • UTF8-CPP • RapidXML',
               ),
             ),
+            if (!kIsWeb)
+              ListTile(
+                leading: const Icon(Icons.translate),
+                title: Text(l10n.translateText),
+                subtitle: Text(l10n.modelCredits),
+              ),
             const Divider(),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),

@@ -11,6 +11,7 @@ environment:
 # Only plugins without build hooks or prebuilt binaries, so that F-Droid and
 # Flathub can build everything from source and offline.
 dependencies:
+  crypto: ^3.0.8
   ffi: ^2.2.0
   flutter:
     sdk: flutter

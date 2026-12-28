@@ -40,6 +40,99 @@ class AppLocalizationsCs extends AppLocalizations {
   String get czech => 'Čeština';
 
   @override
+  String get translateText => 'Překlad textu';
+
+  @override
+  String get dictionary => 'Slovník';
+
+  @override
+  String get sourceLanguage => 'Jazyk textu';
+
+  @override
+  String get detectLanguage => 'Rozpoznat jazyk';
+
+  @override
+  String get fromEnglish => 'Z angličtiny';
+
+  @override
+  String get fromCzech => 'Z češtiny';
+
+  @override
+  String detected(String language) {
+    return '$language (rozpoznáno)';
+  }
+
+  @override
+  String get translationHint => 'Napište nebo vložte text…';
+
+  @override
+  String get paste => 'Vložit';
+
+  @override
+  String get translate => 'Přeložit';
+
+  @override
+  String get translating => 'Překládám…';
+
+  @override
+  String get translationError => 'Text se nepodařilo přeložit.';
+
+  @override
+  String get cancel => 'Zrušit';
+
+  @override
+  String get edit => 'Upravit';
+
+  @override
+  String get newText => 'Nový text';
+
+  @override
+  String get showFullText => 'Zobrazit celý text';
+
+  @override
+  String get machineTranslation =>
+      'Strojový překlad pomocí modelů od Mozilly může obsahovat chyby.';
+
+  @override
+  String get modelInfo =>
+      'Stačí si jednou stáhnout otevřený překladový model od Mozilly. Pak můžete překládat i bez internetu.';
+
+  @override
+  String get download => 'Stáhnout';
+
+  @override
+  String downloading(int progress) {
+    return 'Stahuji… $progress %';
+  }
+
+  @override
+  String get downloadError =>
+      'Stahování se nezdařilo. Při dalším pokusu bude pokračovat od místa přerušení.';
+
+  @override
+  String onDisk(int size) {
+    return '$size MB na disku';
+  }
+
+  @override
+  String get delete => 'Odstranit';
+
+  @override
+  String get helpTranslation =>
+      'Napište nebo vložte text a zvolte Přeložit. EasyDict jazyk rozpozná, nebo ho můžete vybrat sami. Klepnutím na slovo v původním textu i v překladu ho vyhledáte ve slovníku. Tlačítkem Zpět se vrátíte k překladu.';
+
+  @override
+  String get helpTranslationDesktop =>
+      'Příkazem „easydict --translate TEXT“ rovnou přeložíte TEXT.';
+
+  @override
+  String get helpTranslationOffline =>
+      'EasyDict funguje bez internetu. Připojení potřebujete jen k jednorázovému stažení překladových modelů.';
+
+  @override
+  String get modelCredits => 'Modely Firefox Translations od Mozilly (MPL 2.0)';
+
+  @override
   String get searchingEnglish =>
       'Hledáte anglická slova, klepnutím přepnete na češtinu';
 
@@ -112,11 +205,6 @@ class AppLocalizationsCs extends AppLocalizations {
       'Zobrazeny jsou jen nejlepší shody. Upřesněte hledání.';
 
   @override
-  String showMore(int count) {
-    return 'Zobrazit další ($count)';
-  }
-
-  @override
   String get settings => 'Nastavení';
 
   @override
@@ -124,12 +212,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get about => 'O aplikaci';
-
-  @override
-  String get notes => 'Značky';
-
-  @override
-  String get special => 'Poznámka';
 
   @override
   String get author => 'Autor překladu';
@@ -212,14 +294,11 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get helpShortcuts =>
-      'Ctrl+F nebo Ctrl+L · Přejít do vyhledávacího pole\n↓ z vyhledávacího pole · Přejít na výsledky\nTab nebo Shift+Tab · Přejít na další nebo předchozí prvek\nEnter · Použít vybraný prvek\nAlt+1, 2 nebo 3 · Změnit režim hledání\nAlt+L · Přepnout jazyk hledání\nF10 · Otevřít nabídku\nCtrl+, · Otevřít nastavení\nF1 nebo Ctrl+? · Otevřít nápovědu\nEsc · Smazat hledání nebo se vrátit\nAlt+← · Vrátit se\nCtrl+W · Vrátit se nebo zavřít okno\nCtrl+Q · Zavřít okno';
-
-  @override
-  String get helpTipsOffline => 'EasyDict funguje i bez internetu.';
+      'Ctrl+F nebo Ctrl+L · Přejít do vyhledávacího pole\n↓ z vyhledávacího pole · Přejít na výsledky\nTab nebo Shift+Tab · Přejít na další nebo předchozí prvek\nEnter · Použít vybraný prvek\nAlt+1, 2 nebo 3 · Změnit režim hledání\nAlt+L · Přepnout jazyk hledání\nAlt+T · Přepnout mezi slovníkem a překladem textu\nCtrl+Enter · Přeložit text\nF10 · Otevřít nabídku\nCtrl+, · Otevřít nastavení\nF1 nebo Ctrl+? · Otevřít nápovědu\nEsc · Smazat hledání nebo se vrátit\nEsc v překladači · Zrušit překlad nebo smazat text\nAlt+← · Vrátit se nebo zavřít okno\nCtrl+W · Vrátit se nebo zavřít okno\nCtrl+Q · Zavřít okno';
 
   @override
   String get helpTipsAndroid =>
-      'Označte slovo v libovolné aplikaci a v nabídce zvolte „Vyhledat v EasyDictu“.';
+      'Označte text v libovolné aplikaci a zvolte „Vyhledat v EasyDictu“. Pokud vyberete víc než pět slov, otevře se překladač.';
 
   @override
   String get helpTipsWeb =>

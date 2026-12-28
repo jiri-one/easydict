@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../data/dictionary.dart';
 import '../l10n/app_localizations.dart';
 import '../settings.dart';
+import '../translation_controller.dart';
 import 'linux_window_frame.dart';
+import 'model_control.dart';
 
 Map<SearchMode, String> searchModeLabels(AppLocalizations l10n) => {
   SearchMode.startsWith: l10n.modeStartsWith,
@@ -13,9 +15,10 @@ Map<SearchMode, String> searchModeLabels(AppLocalizations l10n) => {
 };
 
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key, required this.settings});
+  const SettingsPage({super.key, required this.settings, this.translation});
 
   final Settings settings;
+  final TranslationController? translation;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +55,21 @@ class SettingsPage extends StatelessWidget {
                   value: settings.clipboardLookup,
                   onChanged: (value) => settings.clipboardLookup = value,
                 ),
+              if (translation case final controller?) ...[
+                _Section(l10n.translateText),
+                for (final from in Language.values)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    child: ListenableBuilder(
+                      listenable: controller,
+                      builder: (context, _) =>
+                          ModelControl(controller: controller, from: from),
+                    ),
+                  ),
+              ],
               _Section(l10n.settingsAppearance),
               _Choice<ThemeMode>(
                 title: l10n.theme,

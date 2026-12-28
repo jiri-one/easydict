@@ -14,6 +14,7 @@ class HelpPage extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final czech = Localizations.localeOf(context).languageCode == 'cs';
+    final android = defaultTargetPlatform == TargetPlatform.android;
     Widget section(String title, String text) => Padding(
       padding: const EdgeInsets.only(bottom: 24),
       child: Column(
@@ -41,20 +42,27 @@ class HelpPage extends StatelessWidget {
                   ? l10n.helpForms
                   : '${l10n.helpForms} ${l10n.helpFormsEnglish}',
             ),
+            if (!kIsWeb)
+              section(
+                l10n.translateText,
+                android
+                    ? l10n.helpTranslation
+                    : '${l10n.helpTranslation}\n\n${l10n.helpTranslationDesktop}',
+              ),
             if (isLinuxDesktop) section(l10n.shortcuts, l10n.helpShortcuts),
             section(
               l10n.helpTipsTitle,
               [
-                if (kIsWeb) ...[
-                  l10n.helpTips,
-                  l10n.helpTipsWeb,
-                ] else ...[
-                  '${l10n.helpTips} ${l10n.helpTipsOffline}',
-                  if (defaultTargetPlatform == TargetPlatform.android)
-                    l10n.helpTipsAndroid
-                  else
-                    l10n.helpTipsDesktop,
-                ],
+                if (kIsWeb)
+                  l10n.helpTips
+                else
+                  '${l10n.helpTips} ${l10n.helpTranslationOffline}',
+                if (kIsWeb)
+                  l10n.helpTipsWeb
+                else if (android)
+                  l10n.helpTipsAndroid
+                else
+                  l10n.helpTipsDesktop,
               ].join('\n\n'),
             ),
             Text(l10n.helpLabelsTitle, style: theme.textTheme.titleMedium),

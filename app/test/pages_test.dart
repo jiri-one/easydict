@@ -264,6 +264,8 @@ void main() {
         tester.state<ScrollableState>(find.byType(Scrollable)).position.pixels,
         greaterThan(0),
       );
+      await tester.scrollUntilVisible(find.textContaining('Ctrl+Enter'), 300);
+      expect(find.textContaining('easydict --translate TEXT'), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(field, findsOneWidget);
@@ -291,7 +293,16 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
       await tester.pumpAndSettle();
       expect(welcomeScroll.position.pixels, greaterThan(start));
-      expect(tester.takeException(), isNull);
+      var closed = false;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('window_manager'),
+        (call) async {
+          if (call.method == 'close') closed = true;
+          return null;
+        },
+      );
+      await chord(LogicalKeyboardKey.altLeft, LogicalKeyboardKey.arrowLeft);
+      expect(closed, isTrue);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.linux),
   );
@@ -314,7 +325,7 @@ void main() {
 
     await messenger.handlePlatformMessage(
       channel.name,
-      channel.codec.encodeMethodCall(const MethodCall('text', 'dog')),
+      channel.codec.encodeMethodCall(const MethodCall('text', {'text': 'dog'})),
       (_) {},
     );
     await tester.pumpAndSettle();
@@ -338,6 +349,10 @@ void main() {
       final list = tester.getRect(find.byType(ListView));
       expect(list.left, greaterThanOrEqualTo(48), reason: '$page');
       expect(list.bottom, lessThanOrEqualTo(360 - 24), reason: '$page');
+      if (page is AboutPage) {
+        await tester.scrollUntilVisible(find.text(l10n.modelCredits), 250);
+        expect(find.text(l10n.modelCredits), findsOneWidget);
+      }
     }
   });
 }

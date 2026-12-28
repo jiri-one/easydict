@@ -23,6 +23,15 @@ jobs:
       - name: Build the database
         run: python3 data/tools/build_db.py data/build/easydict.sqlite
 
+  translator:
+    name: Translation engine
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cmake -S app/translator -B build/translator -DTRANSLATOR_TESTS=ON
+      - run: cmake --build build/translator --parallel
+      - run: ctest --test-dir build/translator --output-on-failure --no-tests=error
+
   app:
     name: App
     runs-on: ubuntu-24.04
@@ -60,7 +69,7 @@ jobs:
   deploy:
     name: Cloudflare
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [data, app, web]
+    needs: [data, translator, app, web]
     runs-on: ubuntu-24.04
     concurrency:
       group: cloudflare-easydict

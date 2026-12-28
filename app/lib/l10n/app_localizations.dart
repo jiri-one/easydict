@@ -155,6 +155,168 @@ abstract class AppLocalizations {
   /// **'Czech'**
   String get czech;
 
+  /// No description provided for @translateText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text translation'**
+  String get translateText;
+
+  /// No description provided for @dictionary.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictionary'**
+  String get dictionary;
+
+  /// No description provided for @sourceLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Source language'**
+  String get sourceLanguage;
+
+  /// No description provided for @detectLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Detect language'**
+  String get detectLanguage;
+
+  /// No description provided for @fromEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'From English'**
+  String get fromEnglish;
+
+  /// No description provided for @fromCzech.
+  ///
+  /// In en, this message translates to:
+  /// **'From Czech'**
+  String get fromCzech;
+
+  /// No description provided for @detected.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected: {language}'**
+  String detected(String language);
+
+  /// No description provided for @translationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type or paste text…'**
+  String get translationHint;
+
+  /// No description provided for @paste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get paste;
+
+  /// No description provided for @translate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate'**
+  String get translate;
+
+  /// No description provided for @translating.
+  ///
+  /// In en, this message translates to:
+  /// **'Translating…'**
+  String get translating;
+
+  /// No description provided for @translationError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not translate the text.'**
+  String get translationError;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @newText.
+  ///
+  /// In en, this message translates to:
+  /// **'New text'**
+  String get newText;
+
+  /// No description provided for @showFullText.
+  ///
+  /// In en, this message translates to:
+  /// **'Show full text'**
+  String get showFullText;
+
+  /// No description provided for @machineTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'This machine translation uses Mozilla’s models and may contain mistakes.'**
+  String get machineTranslation;
+
+  /// No description provided for @modelInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Download Mozilla’s open translation model once. You can then translate offline.'**
+  String get modelInfo;
+
+  /// No description provided for @download.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get download;
+
+  /// No description provided for @downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading… {progress}%'**
+  String downloading(int progress);
+
+  /// No description provided for @downloadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed. Try again to continue where it stopped.'**
+  String get downloadError;
+
+  /// No description provided for @onDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MB on disk'**
+  String onDisk(int size);
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @helpTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Type or paste your text and choose Translate. EasyDict detects the language, or you can choose it yourself. Tap a word in either text to look it up, then use Back to return to the translation.'**
+  String get helpTranslation;
+
+  /// No description provided for @helpTranslationDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Run “easydict --translate TEXT” to translate TEXT right away.'**
+  String get helpTranslationDesktop;
+
+  /// No description provided for @helpTranslationOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'EasyDict works offline. You only need the internet to download each translation model once.'**
+  String get helpTranslationOffline;
+
+  /// No description provided for @modelCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Firefox Translations models by Mozilla (MPL 2.0)'**
+  String get modelCredits;
+
   /// No description provided for @searchingEnglish.
   ///
   /// In en, this message translates to:
@@ -245,12 +407,6 @@ abstract class AppLocalizations {
   /// **'Only the best matches are shown. Type more to narrow the search.'**
   String get truncated;
 
-  /// No description provided for @showMore.
-  ///
-  /// In en, this message translates to:
-  /// **'Show {count} more'**
-  String showMore(int count);
-
   /// No description provided for @settings.
   ///
   /// In en, this message translates to:
@@ -268,18 +424,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'About'**
   String get about;
-
-  /// No description provided for @notes.
-  ///
-  /// In en, this message translates to:
-  /// **'Labels'**
-  String get notes;
-
-  /// No description provided for @special.
-  ///
-  /// In en, this message translates to:
-  /// **'Note'**
-  String get special;
 
   /// No description provided for @author.
   ///
@@ -428,19 +572,13 @@ abstract class AppLocalizations {
   /// No description provided for @helpShortcuts.
   ///
   /// In en, this message translates to:
-  /// **'Ctrl+F or Ctrl+L · Focus the search field\n↓ from the search field · Go to the results\nTab or Shift+Tab · Move between controls\nEnter · Activate the focused control\nAlt+1, 2 or 3 · Change the search mode\nAlt+L · Switch the search language\nF10 · Open the menu\nCtrl+, · Open settings\nF1 or Ctrl+? · Open help\nEsc · Clear the search or go back\nAlt+← · Go back\nCtrl+W · Go back or close the window\nCtrl+Q · Close the window'**
+  /// **'Ctrl+F or Ctrl+L · Focus the search field\n↓ from the search field · Go to the results\nTab or Shift+Tab · Move between controls\nEnter · Activate the focused control\nAlt+1, 2 or 3 · Change the search mode\nAlt+L · Switch the search language\nAlt+T · Switch between dictionary and translator\nCtrl+Enter · Translate the text\nF10 · Open the menu\nCtrl+, · Open settings\nF1 or Ctrl+? · Open help\nEsc · Clear the search or go back\nEsc in the translator · Cancel the translation or clear the text\nAlt+← · Go back or close the window\nCtrl+W · Go back or close the window\nCtrl+Q · Close the window'**
   String get helpShortcuts;
-
-  /// No description provided for @helpTipsOffline.
-  ///
-  /// In en, this message translates to:
-  /// **'EasyDict works offline.'**
-  String get helpTipsOffline;
 
   /// No description provided for @helpTipsAndroid.
   ///
   /// In en, this message translates to:
-  /// **'Select a word in any app and choose “Look up in EasyDict” from the menu.'**
+  /// **'Select text in any app and choose “Look up in EasyDict”. Selections of more than five words open in the translator.'**
   String get helpTipsAndroid;
 
   /// No description provided for @helpTipsWeb.

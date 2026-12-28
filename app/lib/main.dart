@@ -4,11 +4,11 @@ import 'package:flutter/widgets.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
+import 'data/open_translation.dart';
 import 'desktop_font.dart';
 import 'settings.dart';
+import 'translation_controller.dart';
 
-/// Desktop: `easydict WORD` starts with WORD looked up; the web app does the
-/// same for the address /app?q=WORD.
 Future<void> main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
   if (!kIsWeb &&
@@ -17,14 +17,18 @@ Future<void> main(List<String> arguments) async {
     await windowManager.ensureInitialized();
   }
   LicenseRegistry.addLicense(_licenses);
+  final translate = !kIsWeb && arguments.firstOrNull == '--translate';
   final query = kIsWeb
       ? Uri.base.queryParameters['q'] ?? ''
-      : arguments.join(' ');
+      : arguments.skip(translate ? 1 : 0).join(' ');
   final font = readDesktopFont();
+  final engine = await openTranslation();
   runApp(
     EasyDictApp(
       settings: await Settings.load(),
-      initialQuery: query.trim(),
+      initialQuery: query,
+      initialTranslate: translate,
+      translation: engine == null ? null : TranslationController(engine),
       desktopFont: await font,
     ),
   );
@@ -50,6 +54,14 @@ Stream<LicenseEntry> _licenses() async* {
     ], await text(name));
   }
   yield LicenseEntryWithLineBreaks(['EasyDict'], await text('GPL-3.0.txt'));
+  if (!kIsWeb) {
+    yield LicenseEntryWithLineBreaks(
+      ['Firefox Translations'],
+      'The translation models, downloaded from Mozilla '
+      '(https://github.com/mozilla/translations).\n\n'
+      '${await text('MPL-2.0.txt')}',
+    );
+  }
   // the complete notice with the cover texts and authors, as the GNU FDL asks
   final notice = await rootBundle.loadString(
     'assets/dictionary/easydict.sqlite.NOTICE.txt',

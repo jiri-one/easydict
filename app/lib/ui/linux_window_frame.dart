@@ -174,7 +174,7 @@ class LinuxHeaderBar extends StatelessWidget {
           final controlsWidth =
               2 * padding +
               3 * buttonWidth +
-              (actions.isEmpty ? 0 : actions.length * 36 + gap);
+              (actions.isEmpty ? 0 : actions.length * buttonWidth + gap);
           final below =
               content != null &&
               box.maxWidth - controlsWidth < minimumContentWidth;
@@ -208,7 +208,8 @@ class LinuxHeaderBar extends StatelessWidget {
                                         ),
                                       ),
                           ),
-                          ...actions,
+                          for (final action in actions)
+                            SizedBox(width: buttonWidth, child: action),
                           if (actions.isNotEmpty) SizedBox(width: gap),
                           button(
                             Icons.remove,

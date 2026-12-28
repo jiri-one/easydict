@@ -5,6 +5,7 @@ import 'data/open_dictionary.dart';
 import 'desktop_font.dart';
 import 'l10n/app_localizations.dart';
 import 'settings.dart';
+import 'translation_controller.dart';
 import 'ui/home_page.dart';
 import 'ui/linux_window_frame.dart';
 import 'ui/logo.dart';
@@ -65,6 +66,12 @@ ThemeData appTheme(Brightness brightness, {String? fontFamily}) {
         side: BorderSide(color: foreground),
       ),
     ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        animationDuration: Duration.zero,
+        minimumSize: const Size(64, 48),
+      ),
+    ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(animationDuration: Duration.zero),
     ),
@@ -85,11 +92,15 @@ class EasyDictApp extends StatefulWidget {
     super.key,
     required this.settings,
     this.initialQuery = '',
+    this.initialTranslate = false,
+    this.translation,
     this.desktopFont,
   });
 
   final Settings settings;
   final String initialQuery;
+  final bool initialTranslate;
+  final TranslationController? translation;
   final DesktopFont? desktopFont;
 
   @override
@@ -98,6 +109,7 @@ class EasyDictApp extends StatefulWidget {
 
 class _EasyDictAppState extends State<EasyDictApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
+  Future<Dictionary> _dictionary = openDictionary();
   late DesktopFont? _font = widget.desktopFont;
 
   @override
@@ -150,70 +162,50 @@ class _EasyDictAppState extends State<EasyDictApp> {
               );
             }
           : null,
-      home: _DictionaryLoader(
-        settings: widget.settings,
-        initialQuery: widget.initialQuery,
-      ),
+      home: FutureBuilder(future: _dictionary, builder: _home),
     ),
   );
-}
 
-class _DictionaryLoader extends StatefulWidget {
-  const _DictionaryLoader({required this.settings, required this.initialQuery});
-
-  final Settings settings;
-  final String initialQuery;
-
-  @override
-  State<_DictionaryLoader> createState() => _DictionaryLoaderState();
-}
-
-class _DictionaryLoaderState extends State<_DictionaryLoader> {
-  // the web app may not reach the server
-  late Future<Dictionary> _dictionary = openDictionary();
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder(
-    future: _dictionary,
-    builder: (context, snapshot) {
-      final l10n = AppLocalizations.of(context);
-      if (snapshot.hasData) {
-        return HomePage(
-          dictionary: snapshot.data!,
-          settings: widget.settings,
-          initialQuery: widget.initialQuery,
-        );
-      }
-      return Scaffold(
-        appBar: isLinuxDesktop ? pageHeader(context) : null,
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Logo(size: 96),
-                const SizedBox(height: 24),
-                if (snapshot.hasError) ...[
-                  Text(l10n.openError),
-                  const SizedBox(height: 8),
-                  SelectableText(
-                    '${snapshot.error}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 16),
-                  OutlinedButton(
-                    onPressed: () =>
-                        setState(() => _dictionary = openDictionary()),
-                    child: Text(l10n.retry),
-                  ),
-                ] else
-                  Text(l10n.loading),
-              ],
-            ),
+  Widget _home(BuildContext context, AsyncSnapshot<Dictionary> snapshot) {
+    if (snapshot.hasData) {
+      return HomePage(
+        dictionary: snapshot.data!,
+        settings: widget.settings,
+        initialQuery: widget.initialQuery,
+        initialTranslate: widget.initialTranslate,
+        translation: widget.translation,
+      );
+    }
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: isLinuxDesktop ? pageHeader(context) : null,
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Logo(size: 96),
+              const SizedBox(height: 24),
+              if (snapshot.hasError) ...[
+                Text(l10n.openError),
+                const SizedBox(height: 8),
+                SelectableText(
+                  '${snapshot.error}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 16),
+                OutlinedButton(
+                  onPressed: () =>
+                      setState(() => _dictionary = openDictionary()),
+                  child: Text(l10n.retry),
+                ),
+              ] else
+                Text(l10n.loading),
+            ],
           ),
         ),
-      );
-    },
-  );
+      ),
+    );
+  }
 }

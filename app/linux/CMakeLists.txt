@@ -75,7 +75,8 @@ set_target_properties(${BINARY_NAME}
 include(flutter/generated_plugins.cmake)
 
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../native" "${CMAKE_CURRENT_BINARY_DIR}/speech")
-list(APPEND PLUGIN_BUNDLED_LIBRARIES $<TARGET_FILE:easydict_speech>)
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../translator" "${CMAKE_CURRENT_BINARY_DIR}/translator")
+list(APPEND PLUGIN_BUNDLED_LIBRARIES $<TARGET_FILE:easydict_speech> $<TARGET_FILE:easydict_translate>)
 
 
 # === Installation ===

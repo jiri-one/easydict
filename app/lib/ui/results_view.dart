@@ -210,7 +210,7 @@ class _TranslationRow extends StatelessWidget {
   }
 }
 
-class _EntryDetails extends StatefulWidget {
+class _EntryDetails extends StatelessWidget {
   const _EntryDetails({
     required this.entry,
     required this.language,
@@ -222,41 +222,9 @@ class _EntryDetails extends StatefulWidget {
   final void Function(String text, Language language) onLookUp;
 
   @override
-  State<_EntryDetails> createState() => _EntryDetailsState();
-}
-
-class _EntryDetailsState extends State<_EntryDetails> {
-  bool? _copySucceeded;
-  final _copyStatusKey = GlobalKey();
-
-  Future<void> _copy(String translation) async {
-    bool succeeded;
-    try {
-      await Clipboard.setData(ClipboardData(text: translation));
-      succeeded = true;
-    } catch (_) {
-      succeeded = false;
-    }
-    if (!mounted) return;
-    setState(() => _copySucceeded = succeeded);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final statusContext = _copyStatusKey.currentContext;
-      if (statusContext != null) {
-        Scrollable.ensureVisible(
-          statusContext,
-          duration: Duration.zero,
-          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-        );
-      }
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final entry = widget.entry;
-    final language = widget.language;
     final translation = entry.text(language.other);
     return Container(
       width: double.infinity,
@@ -299,25 +267,73 @@ class _EntryDetailsState extends State<_EntryDetails> {
               OutlinedButton.icon(
                 icon: const Icon(Icons.search),
                 label: Text(l10n.lookUp(translation)),
-                onPressed: () => widget.onLookUp(translation, language.other),
+                onPressed: () => onLookUp(translation, language.other),
               ),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.copy),
-                label: Text(l10n.copy),
-                onPressed: () => _copy(translation),
-              ),
+              CopyButton(text: translation),
             ],
           ),
-          if (_copySucceeded != null) ...[
-            const SizedBox(height: 8),
-            Semantics(
-              key: _copyStatusKey,
-              liveRegion: true,
-              child: Text(_copySucceeded! ? l10n.copied : l10n.copyError),
-            ),
-          ],
         ],
       ),
+    );
+  }
+}
+
+class CopyButton extends StatefulWidget {
+  const CopyButton({super.key, required this.text});
+
+  final String text;
+
+  @override
+  State<CopyButton> createState() => _CopyButtonState();
+}
+
+class _CopyButtonState extends State<CopyButton> {
+  bool? _copySucceeded;
+  final _copyStatusKey = GlobalKey();
+
+  Future<void> _copy() async {
+    bool succeeded;
+    try {
+      await Clipboard.setData(ClipboardData(text: widget.text));
+      succeeded = true;
+    } catch (_) {
+      succeeded = false;
+    }
+    if (!mounted) return;
+    setState(() => _copySucceeded = succeeded);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final statusContext = _copyStatusKey.currentContext;
+      if (statusContext != null) {
+        Scrollable.ensureVisible(
+          statusContext,
+          duration: Duration.zero,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        OutlinedButton.icon(
+          icon: const Icon(Icons.copy),
+          label: Text(l10n.copy),
+          onPressed: _copy,
+        ),
+        if (_copySucceeded != null) ...[
+          const SizedBox(height: 8),
+          Semantics(
+            key: _copyStatusKey,
+            liveRegion: true,
+            child: Text(_copySucceeded! ? l10n.copied : l10n.copyError),
+          ),
+        ],
+      ],
     );
   }
 }

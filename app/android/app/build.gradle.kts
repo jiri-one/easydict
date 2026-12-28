@@ -19,7 +19,7 @@ android {
     ndkVersion = flutter.ndkVersion
 
     externalNativeBuild {
-        cmake { path = file("../../native/CMakeLists.txt"); version = "3.22.1" }
+        cmake { path = file("CMakeLists.txt"); version = "3.22.1" }
     }
 
     compileOptions {

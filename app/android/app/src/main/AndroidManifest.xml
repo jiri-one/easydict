@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- only to download the translation models -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- The rules leave out the dictionary and voices copied from the APK:
          over the 25 MB of Auto Backup nothing is saved, not even settings. -->
     <application
@@ -33,6 +35,11 @@
                 <action android:name="android.intent.action.PROCESS_TEXT"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="text/plain"/>
+            </intent-filter>
+            <!-- opens the text translator, optionally with EXTRA_TEXT -->
+            <intent-filter>
+                <action android:name="one.jiri.easydict.action.TRANSLATE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

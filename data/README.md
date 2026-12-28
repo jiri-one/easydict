@@ -10,7 +10,7 @@ Layout
   - `wiktionary/forms.tsv` – inflected forms extracted from [Wiktionary](https://en.wiktionary.org) via [kaikki.org](https://kaikki.org/dictionary/Czech/) (CC BY-SA 4.0), dump of 2026-10-03.
 - `en-forms/wiktionary/forms.tsv` – English word forms (*went* → *go*, *children* → *child*) extracted from [English Wiktionary](https://en.wiktionary.org) via [kaikki.org](https://kaikki.org/dictionary/English/) (CC BY-SA 4.0), dump of 2026-10-30. A `~` marks archaic, dialectal and other unusual forms (*doth* → *do*), which are used only when nothing else is found.
 - `frequency/` – how common English and Czech words are, from [wordfreq](https://github.com/rspeer/wordfreq) 3.1.1 (CC BY-SA 4.0), so that the app shows the common translations first.
-- `tools/` – `build_db.py` builds the app database. `extract_wiktionary_forms.py` and `extract_wiktionary_forms_en.py` refresh the Czech and English forms respectively. `extract_frequencies.py` updates `frequency/`.
+- `tools/` – `build_db.py` builds the app database. `extract_wiktionary_forms.py` and `extract_wiktionary_forms_en.py` refresh the Czech and English forms respectively. `extract_frequencies.py` updates `frequency/`, and `generate_letter_pairs.py` then updates the table by which the translator recognizes the language of a text.
 - `tests/` – tests for the tools: `python3 -m pytest data/tests`.
 
 Contributing
@@ -44,7 +44,7 @@ Obsah
   - `wiktionary/forms.tsv` – tvary z [Wikislovníku](https://en.wiktionary.org) přes [kaikki.org](https://kaikki.org/dictionary/Czech/) (CC BY-SA 4.0), export z 3. 10. 2026.
 - `en-forms/wiktionary/forms.tsv` – tvary anglických slov (*went* → *go*, *children* → *child*) z [anglického Wikislovníku](https://en.wiktionary.org) přes [kaikki.org](https://kaikki.org/dictionary/English/) (CC BY-SA 4.0), export z 30. 10. 2026. Znak `~` označuje zastaralé, nářeční a jiné neobvyklé tvary (*doth* → *do*), které se použijí, jen když se nenajde nic jiného.
 - `frequency/` – jak častá jsou anglická a česká slova, z [wordfreq](https://github.com/rspeer/wordfreq) 3.1.1 (CC BY-SA 4.0), aby aplikace ukazovala běžné překlady jako první.
-- `tools/` – `build_db.py` sestaví databázi pro aplikaci EasyDict. Tvary českých slov aktualizuje `extract_wiktionary_forms.py`, anglických `extract_wiktionary_forms_en.py` a údaje o četnosti slov `extract_frequencies.py`.
+- `tools/` – `build_db.py` sestaví databázi pro aplikaci EasyDict. Tvary českých slov aktualizuje `extract_wiktionary_forms.py`, anglických `extract_wiktionary_forms_en.py` a údaje o četnosti slov `extract_frequencies.py`. Z nich pak `generate_letter_pairs.py` vytvoří tabulku, podle které překladač pozná jazyk textu.
 - `tests/` – testy nástrojů: `python3 -m pytest data/tests`.
 
 Jak přispívat
