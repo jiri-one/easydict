@@ -304,7 +304,7 @@ void main() {
   );
 
   testWidgets(
-    'Settings, help, about and licences scroll immediately and restore focus',
+    'Settings, help, about and licences work by keyboard and restore focus',
     (tester) async {
       LicenseRegistry.reset();
       addTearDown(LicenseRegistry.reset);
@@ -317,14 +317,26 @@ void main() {
       });
       await start(tester, width: 700, height: 350);
       final focus = FocusManager.instance.primaryFocus;
-      Future<void> scroll() async {
+      Future<void> scroll({String? first}) async {
+        final back = FocusManager.instance.primaryFocus;
         expect(outline, findsOneWidget);
         await tester.pressKey(down);
-        expect(tester.page.pixels, greaterThan(0));
+        if (first == null) {
+          expect(tester.page.pixels, greaterThan(0));
+        } else {
+          expect(
+            find.descendant(of: outline, matching: find.text(first)),
+            findsOneWidget,
+          );
+        }
         await tester.pressKey(up);
+        expect(FocusManager.instance.primaryFocus, back);
         expect(tester.page.pixels, 0);
         await tester.pressKey(pageDown);
-        expect(tester.page.pixels, greaterThan(0));
+        final page = tester.page.pixels;
+        await tester.pressKey(up);
+        expect(tester.page.pixels, inExclusiveRange(0, page));
+        expect(FocusManager.instance.primaryFocus, back);
         await tester.pressKey(pageUp);
         expect(tester.page.pixels, 0);
         await tester.pressKey(LogicalKeyboardKey.end);
@@ -341,7 +353,7 @@ void main() {
       expect(FocusManager.instance.primaryFocus, focus);
       await tester.pressKey(LogicalKeyboardKey.comma, modifier: ctrl);
       expect(find.byType(SettingsPage), findsOneWidget);
-      await scroll();
+      await scroll(first: l10n.english);
       await tester.pressKey(LogicalKeyboardKey.arrowLeft, modifier: alt);
       expect(FocusManager.instance.primaryFocus, focus);
       await tester.pressKey(LogicalKeyboardKey.f10);
@@ -349,7 +361,7 @@ void main() {
       await tester.pressKey(down);
       await tester.pressKey(enter);
       expect(find.byType(AboutPage), findsOneWidget);
-      await scroll();
+      await scroll(first: l10n.website);
       for (final label in [l10n.website, l10n.sourceCode, l10n.licenses]) {
         await tester.pressKey(tab);
         expect(tester.focused(label), isTrue);
@@ -357,7 +369,7 @@ void main() {
       }
       final license = FocusManager.instance.primaryFocus;
       await tester.pressKey(enter);
-      await scroll();
+      await scroll(first: 'Package 0');
       await tester.pressKey(tab);
       expect(tester.focused('Package 0'), isTrue);
       await tester.pressKey(enter);

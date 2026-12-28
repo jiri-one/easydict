@@ -34,7 +34,7 @@ Map<ShortcutActivator, VoidCallback> scrollKeys(
 
   void arrow(TraversalDirection direction, double pixels) {
     if (back == null ||
-        back.hasFocus ||
+        back.hasFocus && controller.offset > 0 ||
         !primaryFocus!.focusInDirection(direction)) {
       move(pixels: pixels);
     }
@@ -73,10 +73,11 @@ class PageList extends StatefulWidget {
 class _PageListState extends State<PageList> {
   final _back = FocusNode();
   final _scroll = ScrollController();
-  final _traversal = WidgetOrderTraversalPolicy(
+  late final _traversal = WidgetOrderTraversalPolicy(
     requestFocusCallback:
         (node, {alignment, alignmentPolicy, curve, duration}) {
           node.requestFocus();
+          if (node == _back) return _scroll.jumpTo(0);
           // Tab can wrap, or target a control taller than the viewport.
           for (final edge in [
             ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
