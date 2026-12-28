@@ -52,7 +52,7 @@ class _Row {
   }
 }
 
-class ResultsViewState extends State<ResultsView> {
+class ResultsViewState extends State<ResultsView> with FollowFocus {
   final _scroll = ScrollController(keepScrollOffset: false);
   late List<_Row> _rows = _rowsFor(widget.result);
 
@@ -70,25 +70,20 @@ class ResultsViewState extends State<ResultsView> {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!isLinuxDesktop) return;
-    // Rows change their height with the window and push the focused one away.
-    MediaQuery.sizeOf(context);
-    final focused = _focused;
-    if (focused < 0) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _focused == focused) _goTo(focused);
-    });
-  }
-
-  @override
   void dispose() {
     _scroll.dispose();
     super.dispose();
   }
 
+  @override
+  ScrollPosition get scroll => _scroll.position;
+
   int get _focused => _rows.indexWhere((row) => row.focus?.hasFocus ?? false);
+
+  void _showFocused() {
+    final focused = _focused;
+    if (focused >= 0) _goTo(focused);
+  }
 
   void focusFirst() => _goTo(0);
 
@@ -100,8 +95,7 @@ class ResultsViewState extends State<ResultsView> {
   void _reveal(_Row row) {
     final bounds = row.bounds;
     if (bounds == null) return;
-    final position = _scroll.position;
-    final height = position.viewportDimension;
+    final height = scroll.viewportDimension;
     var start = bounds.top;
     if (bounds.height > height && row.group.entries.first == row.entry) {
       final tile = row.tile?.context?.findRenderObject();
@@ -110,7 +104,7 @@ class ResultsViewState extends State<ResultsView> {
         if (top + tile.paintBounds.height > start + height) start = top;
       }
     }
-    reveal(position, start, bounds.bottom);
+    reveal(start, bounds.bottom);
   }
 
   Future<void> _goTo(int index) async {
@@ -121,7 +115,7 @@ class ResultsViewState extends State<ResultsView> {
     final previous = primaryFocus;
     // The end of a lazy list is an estimate until the last row is built.
     while (row.bounds == null) {
-      final position = _scroll.position;
+      final position = scroll;
       final page = position.viewportDimension;
       final before = index == 0 ? null : rows[index - 1].bounds;
       final after = rows.elementAtOrNull(index + 1)?.bounds;
@@ -146,7 +140,7 @@ class ResultsViewState extends State<ResultsView> {
 
   Future<void> _page(int index, int direction) async {
     final rows = _rows;
-    final position = _scroll.position;
+    final position = scroll;
     final page = position.viewportDimension * 0.85 * direction;
     final y = (rows[index].bounds?.top ?? position.pixels).clamp(
       position.pixels,
@@ -208,9 +202,7 @@ class ResultsViewState extends State<ResultsView> {
     row.expanded = expanded;
     if (!isLinuxDesktop) return;
     row.tile?.requestFocus();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && row.focus?.hasFocus == true) _reveal(row);
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showFocused());
   }
 
   @override
@@ -249,7 +241,7 @@ class ResultsViewState extends State<ResultsView> {
             ),
           )
         : null;
-    return ListView.builder(
+    final list = ListView.builder(
       // A new result starts at the top, not where the old one was scrolled.
       key: ObjectKey(result),
       controller: isLinuxDesktop ? _scroll : null,
@@ -288,13 +280,16 @@ class ResultsViewState extends State<ResultsView> {
           child: Focus(
             canRequestFocus: false,
             onFocusChange: (focused) {
-              if (focused && row.tile?.hasPrimaryFocus == true) _reveal(row);
+              if (focused && follows && row.tile?.hasPrimaryFocus == true) {
+                _reveal(row);
+              }
             },
             child: item,
           ),
         );
       },
     );
+    return isLinuxDesktop ? follow(_showFocused, list) : list;
   }
 }
 

@@ -89,7 +89,10 @@ class _HomePageState extends State<HomePage> {
       dictionary.onServerBack = _search.retry;
     }
     _lifecycle = AppLifecycleListener(
-      onResume: _lookUpClipboard,
+      onResume: () {
+        _lookUpClipboard();
+        if (isLinuxDesktop) Future(_restoreFocus);
+      },
       onHide: stopSpeech,
     );
     if (widget.initialTranslate && widget.translation != null) {
@@ -104,6 +107,12 @@ class _HomePageState extends State<HomePage> {
       });
       _selectedText.invokeMethod<Object?>('initialText').then(_onSentText);
     }
+  }
+
+  /// Flutter returns focus only to the same control, if it still exists.
+  void _restoreFocus() {
+    final root = FocusManager.instance.rootScope;
+    if (root.hasPrimaryFocus) root.requestFocus();
   }
 
   void _onSentText(Object? sent) {

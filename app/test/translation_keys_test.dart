@@ -426,6 +426,30 @@ void main() {
       );
     }, variant: linux);
 
+    testWidgets('The wheel reads on without the word cursor at $size', (
+      tester,
+    ) async {
+      engine.result = 'Dobrý den.\n' * 100;
+      await start(tester, size, 'Hello there.\n' * 10);
+      await tester.wheel(area, 900);
+      await tester.switchWindows();
+      await tester.openAndClose(LogicalKeyboardKey.f1);
+      await tester.openAndClose(LogicalKeyboardKey.f10);
+      await tester.pressKey(LogicalKeyboardKey.keyT, modifier: alt);
+      await tester.pressKey(LogicalKeyboardKey.keyT, modifier: alt);
+      tester.view.physicalSize = size - const Offset(0, 100) as Size;
+      await tester.pumpAndSettle();
+      expect(scroll(tester), 900);
+      await tester.pressKey(pageDown);
+      expect(scroll(tester), inInclusiveRange(1100, 1700));
+      await checkWord(tester, 'Dobrý', language: Language.cze);
+      await tester.wheel(area, -900);
+      final offset = scroll(tester);
+      await tester.pressKey(right);
+      expect(scroll(tester), greaterThan(offset));
+      await checkWord(tester, 'den', language: Language.cze);
+    }, variant: linux);
+
     testWidgets(
       'Mouse selection keeps Ctrl+C and the next arrow resumes words at $size',
       (tester) async {

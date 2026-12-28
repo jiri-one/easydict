@@ -533,7 +533,7 @@ class _Words extends StatefulWidget {
   State<_Words> createState() => _WordsState();
 }
 
-class _WordsState extends State<_Words> {
+class _WordsState extends State<_Words> with FollowFocus {
   final _area = GlobalKey<SelectionAreaState>();
   late _Passage _source = _Passage(widget.source, widget.from);
   late final _translation = _Passage(widget.result, widget.from.other);
@@ -569,7 +569,7 @@ class _WordsState extends State<_Words> {
   }
 
   void _focusChanged() {
-    if (widget.focus.hasPrimaryFocus) {
+    if (widget.focus.hasPrimaryFocus && (_current == null || follows)) {
       _current ??= _step(null, 1);
       _reveal();
     }
@@ -583,20 +583,20 @@ class _WordsState extends State<_Words> {
     return first.next(word?.range, direction) ?? second.next(null, direction);
   }
 
-  ScrollPosition get _scroll =>
+  @override
+  ScrollPosition get scroll =>
       Scrollable.of(_source.key.currentContext!).position;
 
   void _reveal() {
     if (!_showCursor || _current == null) return;
     final bounds = _current!.bounds;
-    reveal(_scroll, bounds.top, bounds.bottom);
+    reveal(bounds.top, bounds.bottom);
   }
 
-  _Word? _vertical(int direction, {bool page = false}) {
+  _Word? _vertical(int direction) {
     final current = _current;
     if (current == null) return null;
     final origin = current.bounds.center;
-    final distance = page ? _scroll.viewportDimension * 0.85 : 1;
     var best = current;
     var dx = double.infinity;
     double? line;
@@ -606,10 +606,7 @@ class _WordsState extends State<_Words> {
       next = _step(next, direction)
     ) {
       final center = next.bounds.center;
-      if ((center.dy - origin.dy) * direction < distance) {
-        if (page) best = next;
-        continue;
-      }
+      if ((center.dy - origin.dy) * direction < 1) continue;
       line ??= center.dy;
       if ((center.dy - line).abs() > 1) break;
       final delta = (center.dx - origin.dx).abs();
@@ -627,12 +624,24 @@ class _WordsState extends State<_Words> {
     _reveal();
   }
 
+  /// Goes on from the visible page, where the wheel may have left the cursor
+  /// behind.
   void _page(int direction) {
-    final word = _vertical(direction, page: true);
-    if (word == null) return;
-    final offset = word.bounds.top - _current!.bounds.top;
-    _scroll.moveTo(_scroll.pixels + offset);
-    _move(word);
+    final current = _current;
+    if (current == null) return;
+    final target = scroll.pixels + scroll.viewportDimension * 0.85 * direction;
+    scroll.moveTo(target);
+    if (scroll.pixels != target) return _move(_step(null, -direction));
+    final source = _source.paragraph;
+    // The top line can be cut off.
+    final y = target + current.bounds.height - 1;
+    final passage = y < scrollOffsetOf(source) + source.size.height
+        ? _source
+        : _translation;
+    final line = passage.paragraph.getPositionForOffset(
+      Offset(0, y - scrollOffsetOf(passage.paragraph)),
+    );
+    _move(_step(_Word(passage, TextRange.collapsed(line.offset)), 1));
   }
 
   void _lookUp(_Word? word) {
@@ -698,12 +707,9 @@ class _WordsState extends State<_Words> {
         },
         child: FocusTraversalOrder(
           order: const NumericFocusOrder(1),
-          child: NotificationListener<ScrollMetricsNotification>(
-            onNotification: (_) {
-              _reveal();
-              return false;
-            },
-            child: FocusOutline(
+          child: follow(
+            _reveal,
+            FocusOutline(
               focused: _showCursor && _current == null,
               child: widget.scrollView(
                 _paragraph(_source),

@@ -74,9 +74,11 @@ class PageList extends StatefulWidget {
 class _PageListState extends State<PageList> {
   final _back = FocusNode();
   final _scroll = ScrollController();
-  late final _order = tabOrder(
-    (node) => node == _back ? _scroll.jumpTo(0) : showControl(node),
-  );
+  late final _order = tabOrder((node) {
+    if (node != _back) return showControl(node);
+    // On a page of plain text Tab only returns here.
+    if (!_back.hasPrimaryFocus) _scroll.jumpTo(0);
+  });
 
   @override
   void dispose() {
@@ -103,12 +105,13 @@ class _PageListState extends State<PageList> {
     return isLinuxDesktop
         ? CallbackShortcuts(
             bindings: scrollKeys(context, _scroll, back: _back),
-            child: NotificationListener<ScrollMetricsNotification>(
-              onNotification: (_) {
-                if (primaryFocus?.context != null) showControl(primaryFocus!);
-                return false;
-              },
-              child: tabGroup(page, _order),
+            // The route's own scope would let Tab out, past this order.
+            child: FocusScope(
+              autofocus: true,
+              child: onResize(
+                () => showControl(primaryFocus),
+                tabGroup(page, _order),
+              ),
             ),
           )
         : page;

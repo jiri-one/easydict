@@ -1,4 +1,5 @@
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../desktop_font.dart';
@@ -11,24 +12,58 @@ class PressOnce extends SingleActivator {
 double scrollOffsetOf(RenderObject object) =>
     RenderAbstractViewport.of(object).getOffsetToReveal(object, 0).offset;
 
-void reveal(ScrollPosition position, double top, double bottom) {
-  final end = bottom - position.viewportDimension;
-  if (top < position.pixels || end > top) {
-    position.moveTo(top);
-  } else if (end > position.pixels) {
-    position.moveTo(end);
+/// The view shows the focused place until the user scrolls away to read.
+mixin FollowFocus {
+  bool _following = true;
+
+  ScrollPosition get scroll;
+
+  /// Focus returning from another window, a menu or a page must not scroll.
+  bool get follows =>
+      _following ||
+      HardwareKeyboard.instance.isLogicalKeyPressed(LogicalKeyboardKey.tab);
+
+  void reveal(double top, double bottom) {
+    final end = bottom - scroll.viewportDimension;
+    if (top < scroll.pixels || end > top) {
+      scroll.moveTo(top);
+    } else if (end > scroll.pixels) {
+      scroll.moveTo(end);
+    }
+    _following = true;
   }
+
+  Widget follow(VoidCallback show, Widget child) =>
+      NotificationListener<UserScrollNotification>(
+        onNotification: (_) => _following = false,
+        child: onResize(() {
+          if (_following) show();
+        }, child),
+      );
 }
 
-void showControl(FocusNode node) {
+void showControl(FocusNode? node) {
+  final context = node?.context;
+  if (context == null) return;
   // A control taller than the viewport shows its start.
   for (final edge in const [
     ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
     ScrollPositionAlignmentPolicy.keepVisibleAtStart,
   ]) {
-    Scrollable.ensureVisible(node.context!, alignmentPolicy: edge);
+    Scrollable.ensureVisible(context, alignmentPolicy: edge);
   }
 }
+
+/// [ScrollMetricsNotification] would also follow every scroll.
+Widget onResize(VoidCallback show, Widget child) =>
+    NotificationListener<SizeChangedLayoutNotification>(
+      onNotification: (_) {
+        // Focus leaves a hidden mode only after the frame.
+        Future.microtask(show);
+        return false;
+      },
+      child: SizeChangedLayoutNotifier(child: child),
+    );
 
 FocusTraversalPolicy tabOrder(ValueChanged<FocusNode> show) =>
     OrderedTraversalPolicy(
@@ -57,9 +92,12 @@ Widget scrollList({
         key: key,
         controller: controller,
         padding: padding,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
+        // A failed download makes only the content taller.
+        child: SizeChangedLayoutNotifier(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
         ),
       )
     : ListView(key: key, padding: padding, children: children);

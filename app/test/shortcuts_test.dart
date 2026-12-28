@@ -426,6 +426,25 @@ void main() {
     expect(tester.page.pixels, tester.page.maxScrollExtent);
   }, variant: linux);
 
+  testWidgets('Tab goes around a page and back to its start', (tester) async {
+    await start(tester, height: 350);
+    await tester.pressKey(LogicalKeyboardKey.comma, modifier: ctrl);
+    await tester.pressKey(tab, modifier: shift);
+    final last = find.descendant(of: outline, matching: find.text('English'));
+    expect(last.hitTestable(), findsOneWidget);
+    await tester.pressKey(tab);
+    expect(
+      find.descendant(of: outline, matching: find.byType(BackButtonIcon)),
+      findsOneWidget,
+    );
+    expect(tester.page.pixels, 0);
+    await tester.pressKey(esc);
+    await tester.pressKey(LogicalKeyboardKey.f1);
+    await tester.pressKey(end);
+    await tester.pressKey(tab);
+    expect(tester.page.pixels, tester.page.maxScrollExtent);
+  }, variant: linux);
+
   testWidgets('A click beside a field leaves it ready for typing', (
     tester,
   ) async {
@@ -605,6 +624,11 @@ void main() {
       await tester.pressKey(tab);
     }
     await tester.pressKey(enter);
+    await tester.wheel(find.byType(SettingsPage), 900);
+    final end = tester.page.pixels;
+    engine.progress.values.single(.5);
+    await tester.pumpAndSettle();
+    expect(tester.page.pixels, end);
     engine.downloads.values.single.completeError(Exception('offline'));
     await tester.pumpAndSettle();
     final retry = find.text(l10n.retry);

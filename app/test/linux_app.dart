@@ -75,6 +75,25 @@ extension App on WidgetTester {
     await pumpAndSettle();
   }
 
+  Future<void> wheel(Finder over, double distance) async {
+    final mouse = TestPointer(1, PointerDeviceKind.mouse)
+      ..hover(getCenter(over));
+    await sendEventToBinding(mouse.scroll(Offset(0, distance)));
+    await pumpAndSettle();
+  }
+
+  Future<void> switchWindows() async {
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await pumpAndSettle();
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await pumpAndSettle();
+  }
+
+  Future<void> openAndClose(LogicalKeyboardKey key) async {
+    await pressKey(key);
+    await pressKey(esc);
+  }
+
   Future<bool> repeatIsStopped(LogicalKeyboardKey key) async {
     await sendKeyDownEvent(key);
     await pumpAndSettle();

@@ -94,6 +94,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 125));
   }
 
+  ScrollPosition scroll(WidgetTester tester) => tester
+      .state<ScrollableState>(
+        find
+            .descendant(
+              of: find.byType(ResultsView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      )
+      .position;
+
   String focused(WidgetTester tester, {bool tall = false}) {
     final row = find.descendant(
       of: outline,
@@ -150,13 +161,6 @@ void main() {
         (call) async =>
             call.method == 'Clipboard.getData' ? {'text': clipboard} : null,
       );
-      Future<void> resume() async {
-        tester.binding
-          ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
-          ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-        await tester.pumpAndSettle();
-      }
-
       await start(tester, size, clipboard: true);
       await searchSlowly(tester, 'new');
       await tester.pressKey(down);
@@ -166,12 +170,12 @@ void main() {
       expectSearch('new');
       await searchSlowly(tester, 'newer');
       await tester.pressKey(down);
-      await resume();
+      await tester.switchWindows();
       dictionary.delay!.complete();
       await tester.pumpAndSettle();
       expectSearch('other');
       clipboard = '???';
-      await resume();
+      await tester.switchWindows();
       expectSearch('other');
     }, variant: linux);
 
@@ -195,6 +199,50 @@ void main() {
       }
       await tester.pressKey(tab);
       expect(focused(tester, tall: true), startsWith('long 200'));
+    }, variant: linux);
+
+    for (final (key, row) in [
+      (LogicalKeyboardKey.f1, 'long 4'),
+      (LogicalKeyboardKey.f10, 'long'),
+    ]) {
+      testWidgets('A row survives a resize under ${key.keyLabel} at $size', (
+        tester,
+      ) async {
+        await start(tester, size, query: 'long');
+        for (var step = 0; step < 5; step++) {
+          await tester.pressKey(down);
+        }
+        await tester.pressKey(key);
+        tester.view.physicalSize = const Size(298, 600);
+        await tester.pumpAndSettle();
+        await tester.pressKey(esc);
+        expect(focused(tester, tall: true), startsWith(row));
+      }, variant: linux);
+    }
+
+    testWidgets('The wheel reads on without the focused row at $size', (
+      tester,
+    ) async {
+      final results = find.byType(ResultsView);
+      await start(tester, size);
+      await tester.pressKey(down);
+      await tester.wheel(results, 90);
+      await tester.switchWindows();
+      await tester.openAndClose(LogicalKeyboardKey.f1);
+      await tester.openAndClose(LogicalKeyboardKey.f10);
+      expect(scroll(tester).pixels, 90);
+      await tester.pressKey(down);
+      expect(focused(tester), 'word 1');
+      await tester.wheel(results, 3000);
+      await tester.pressKey(enter);
+      expect(focused(tester, tall: true), 'word 1');
+      await tester.wheel(results, 3000);
+      final offset = scroll(tester).pixels;
+      await tester.switchWindows();
+      expect(scroll(tester).pixels, offset);
+      expectSearch('word');
+      await tester.pressKey(down);
+      expect(focused(tester), 'word 0');
     }, variant: linux);
 
     testWidgets('Reverse lookups still lead back to the translation at $size', (
@@ -345,16 +393,7 @@ void main() {
       await tester.pressKey(down);
       await tester.pressKey(end);
       await tester.pressKey(enter);
-      final position = tester
-          .state<ScrollableState>(
-            find
-                .descendant(
-                  of: find.byType(ResultsView),
-                  matching: find.byType(Scrollable),
-                )
-                .first,
-          )
-          .position;
+      final position = scroll(tester);
       for (var page = 0; page < 6; page++) {
         final before = position.pixels;
         await tester.pressKey(pageDown);
