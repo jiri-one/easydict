@@ -74,8 +74,9 @@ class FailoverDictionary extends ChangeNotifier implements Dictionary {
   Future<SearchResult> search(
     String query,
     Language language,
-    SearchMode mode,
-  ) async {
+    SearchMode mode, {
+    bool fromText = false,
+  }) async {
     final server = _server;
     if (server == null) {
       final copy = await (_copy ?? _startCopy());

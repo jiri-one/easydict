@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_cs.dart';
@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -401,8 +398,14 @@ abstract class AppLocalizations {
   /// No description provided for @helpForms.
   ///
   /// In en, this message translates to:
-  /// **'You can also type Czech words in other forms: “psa” finds “pes”, “očima” finds “oko”. Diacritics and capital letters do not matter.'**
+  /// **'You can also type Czech words in other forms: “psa” finds “pes”, “očima” finds “oko”. You can leave out diacritics and capital letters.'**
   String get helpForms;
+
+  /// No description provided for @helpFormsEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English words work the same way: “went” finds “go” and “children” finds “child”.'**
+  String get helpFormsEnglish;
 
   /// No description provided for @helpTipsTitle.
   ///
@@ -485,7 +488,7 @@ abstract class AppLocalizations {
   /// No description provided for @dataCredits.
   ///
   /// In en, this message translates to:
-  /// **'The English–Czech dictionary is the free dictionary of the Svobodné slovníky project (GNU FDL 1.1 or later), formerly the GNU/FDL English-Czech Dictionary. Czech word forms come from the Czech Hunspell dictionary (GNU GPL 2) and from Wiktionary (CC BY-SA 4.0). Word frequencies, which put the common translations first, come from wordfreq by Robyn Speer (CC BY-SA 4.0).'**
+  /// **'The English–Czech dictionary is the free dictionary of the Svobodné slovníky project (GNU FDL 1.1 or later), formerly the GNU/FDL English-Czech Dictionary. Czech and English word forms come from Wiktionary (CC BY-SA 4.0), with additional Czech forms from the Czech Hunspell dictionary (GNU GPL 2). Word frequencies, which put the common translations first, come from wordfreq by Robyn Speer (CC BY-SA 4.0).'**
   String get dataCredits;
 
   /// No description provided for @translators.

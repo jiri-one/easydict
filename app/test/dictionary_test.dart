@@ -375,6 +375,9 @@ void main() {
         [
           for (var i = 0; i < 25; i++) 'get $i\tdostat $i\tv:\t\t',
           'comply\tdostát\tv:\t\t',
+          'new\tnový\tadj:\t\t',
+          'New Year\tNový rok\tn:\t\t',
+          'newly\tnově\tadv:\t\t',
         ].join('\n'),
       );
       final db = '${twinsTmp.path}/twins.sqlite';
@@ -410,6 +413,23 @@ void main() {
         SearchMode.startsWith,
       );
       expect(folded.baseForms, ['dostat']);
+    });
+
+    test('a form does not give another headword with its letters', () async {
+      for (final (typed, baseForms, found) in [
+        ('nové', ['nový'], ['nový', 'Nový rok', 'nově']),
+        ('nově', <String>[], ['nově']),
+        ('nove', <String>[], ['nově']),
+        ('nóve', <String>[], ['nově']),
+      ]) {
+        final result = await twins.search(
+          typed,
+          Language.cze,
+          SearchMode.startsWith,
+        );
+        expect(result.baseForms, baseForms, reason: typed);
+        expect(headwords(result), found, reason: typed);
+      }
     });
   });
 }

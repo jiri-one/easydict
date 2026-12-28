@@ -39,8 +39,9 @@ class RemoteDictionary implements Dictionary {
   Future<SearchResult> search(
     String query,
     Language language,
-    SearchMode mode,
-  ) async {
+    SearchMode mode, {
+    bool fromText = false,
+  }) async {
     // The server cuts long queries too; this keeps the address short.
     final text = query.length > Dictionary.maxQueryLength
         ? query.substring(0, Dictionary.maxQueryLength)

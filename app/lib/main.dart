@@ -65,7 +65,7 @@ Stream<LicenseEntry> _licenses() async* {
   yield const LicenseEntryWithLineBreaks(
     ['Wiktionary'],
     '''
-Czech word forms from Wiktionary (https://en.wiktionary.org), extracted by
+Czech and English word forms from Wiktionary (https://en.wiktionary.org), extracted by
 wiktextract (https://kaikki.org). Licensed under the Creative Commons
 Attribution-ShareAlike 4.0 International licence,
 https://creativecommons.org/licenses/by-sa/4.0/''',

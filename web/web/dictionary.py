@@ -23,7 +23,6 @@ MAX_QUERY_LENGTH = 100
 # must split words like data/tools/build_db.py, which made the words table
 _WORD = re.compile(r"[^\W_]+")
 _UNSAFE_CHARACTERS = re.compile(r"[\x00-\x1f\x7f]")
-_COMBINING_MARKS = re.compile(r"[\u0300-\u036f]")
 _DECOMPOSED = re.compile(r"[A-Za-z][\u0301\u030a\u030c]")
 # Some macOS apps write Czech letters decomposed; typed text and the dictionary are composed.
 _COMPOSITIONS = {
@@ -117,6 +116,10 @@ def _contains_phrase(haystack: list[str], phrase: list[str]) -> bool:
     )
 
 
+def _is_spelled(headword: str, spelling: str | None) -> bool:
+    return spelling is None or spelling in headword.lower()
+
+
 def _limited(entries: list[Entry]) -> tuple[list[Entry], bool]:
     return (entries[:ROW_LIMIT], True) if len(entries) > ROW_LIMIT else (entries, False)
 
@@ -191,39 +194,39 @@ class Dictionary:
 
         base_forms: list[str] = []
         via_base_form: list[Entry] = []
-        # A typed word that is a headword itself needs no base form: "žena" is also a rare form
-        # of "hnát", but nobody looking up "žena" means that.
-        is_headword = any(self.fold(entry.text(language)) == key for entry in direct)
-        if language == "cze" and len(tokens) == 1 and not is_headword:
-            base_forms = [
-                lemma
-                for lemma in self._base_forms(tokens[0], self._exact_word(text))
-                if self.fold(lemma) != key
-            ]
-            for lemma in base_forms:
+        lower_text = text.lower()
+        spelling = None
+        if language == "cze" and len(tokens) == 1:
+            spelling, lemmas = self._base_forms(lower_text, tokens[0])
+            # A typed word that is a headword itself needs no base form: "žena" is also a rare form
+            # of "hnát", but nobody looking up "žena" means that.
+            if any(
+                self.fold(entry.cze) == key and _is_spelled(entry.cze, spelling) for entry in direct
+            ):
+                lemmas = []
+            for lemma in lemmas:
+                if lemma == lower_text:
+                    continue
                 rows, more = self._whole_word([self.fold(lemma)], self.fold(lemma), language)
+                if not rows:
+                    continue
+                base_forms.append(lemma)
                 truncated |= more
                 # The folded lookup also finds words that differ in diacritics only ("byt" for
-                # "být"), so keep the entries with the exact base form.
-                via_base_form += [entry for entry in rows if lemma in words(entry.cze.lower())]
+                # "být"), so prefer the entries with the exact base form.
+                exact = [entry for entry in rows if lemma in words(entry.cze.lower())]
+                via_base_form += exact or rows
 
         return SearchResult(
             query=text,
             language=language,
             mode=mode,
-            groups=self._rank_and_group(text, key, language, direct, via_base_form, base_forms),
+            groups=self._rank_and_group(
+                lower_text, spelling, key, language, direct, via_base_form, base_forms
+            ),
             base_forms=base_forms,
             truncated=truncated,
         )
-
-    def _exact_word(self, text: str) -> str | None:
-        if _COMBINING_MARKS.search(text):
-            return None
-        exact = words(text.lower())
-        # without diacritics typed, any diacritics may be meant
-        if len(exact) != 1 or self.fold(exact[0]) == exact[0]:
-            return None
-        return exact[0]
 
     @staticmethod
     def _order(language: str, limit: int, offset: int = 0) -> str:
@@ -312,14 +315,16 @@ class Dictionary:
         )
         return _limited(entries)
 
-    def _base_forms(self, key: str, exact: str | None) -> list[str]:
-        # Typed diacritics pick the form: "nedělá" is "dělat", not "neděle", whose form "neděla"
-        # folds the same.
-        found = self._base_forms_matching(key, exact)
-        if found is not None and not found and exact is not None:
-            # the typed diacritics may be wrong
-            return self._base_forms_matching(key, None) or []
-        return found or []
+    def _base_forms(self, text: str, key: str) -> tuple[str | None, list[str]]:
+        """Also the word itself if it is known with its diacritics, which tell "nové" (new) from
+        "nově" (newly)."""
+        typed = words(text)
+        # Many people type without diacritics.
+        if len(typed) == 1 and self.fold(typed[0]) != typed[0]:
+            lemmas = self._base_forms_matching(key, typed[0])
+            if lemmas is None or lemmas:
+                return typed[0], lemmas or []
+        return None, self._base_forms_matching(key, None) or []
 
     def _base_forms_matching(self, key: str, exact: str | None) -> list[str] | None:
         """None when the word is a base form itself."""
@@ -386,35 +391,35 @@ class Dictionary:
 
     def _rank_and_group(
         self,
-        text: str,
+        lower_text: str,
+        spelling: str | None,
         key: str,
         language: str,
         direct: list[Entry],
         via_base_form: list[Entry],
         base_forms: list[str],
     ) -> list[Group]:
-        lower_text = text.lower()
         base_keys = {self.fold(lemma) for lemma in base_forms}
         key_words = words(key)
         scored: dict[int, tuple] = {}
 
         def add(entry: Entry, from_base_form: bool) -> None:
-            head = entry.text(language)
+            head = entry.text(language).lower()
             head_key = self.fold(head)
-            if head_key == key:
+            if from_base_form:
+                tier = 1 if head_key in base_keys else 4
+            elif not _is_spelled(head, spelling):
+                tier = 6
+            elif head_key == key:
                 tier = 0
-            elif head_key in base_keys:
-                tier = 1
-            elif not from_base_form and head_key.startswith(key):
+            elif head_key.startswith(key):
                 tier = 2
-            elif not from_base_form and _contains_phrase(words(head_key), key_words):
+            elif _contains_phrase(words(head_key), key_words):
                 tier = 3
-            elif from_base_form:
-                tier = 4
             else:
                 tier = 5
             # "být" before "byt" when "být" was typed
-            exact = 0 if head.lower() == lower_text or head.lower() in base_forms else 1
+            exact = 0 if head == lower_text or head in base_forms else 1
             score = (
                 tier,
                 exact,

@@ -138,7 +138,13 @@ class ManyMatchesTests(DictionaryTestCase):
 
 class DiacriticTwinTests(DictionaryTestCase):
     # 25 entries with "dostat" (get) before the one with "dostát" (comply)
-    en_cs_lines = [*(f"get {i}\tdostat {i}\tv:\t\t" for i in range(25)), "comply\tdostát\tv:\t\t"]
+    en_cs_lines = [
+        *(f"get {i}\tdostat {i}\tv:\t\t" for i in range(25)),
+        "comply\tdostát\tv:\t\t",
+        "new\tnový\tadj:\t\t",
+        "New Year\tNový rok\tn:\t\t",
+        "newly\tnově\tadv:\t\t",
+    ]
 
     def setUp(self):
         self.dictionary = Dictionary.load()
@@ -146,3 +152,15 @@ class DiacriticTwinTests(DictionaryTestCase):
     def test_a_negated_word_keeps_the_typed_diacritics(self):
         self.assertEqual(self.dictionary.search("nedostát", "cze", "startsWith").base_forms, ["dostát"])
         self.assertEqual(self.dictionary.search("nedostat", "cze", "startsWith").base_forms, ["dostat"])
+
+    def test_a_form_does_not_give_another_headword_with_its_letters(self):
+        for typed, base_forms, found in (
+            ("nové", ["nový"], ["nový", "Nový rok", "nově"]),
+            ("nově", [], ["nově"]),
+            ("nove", [], ["nově"]),
+            ("nóve", [], ["nově"]),
+        ):
+            with self.subTest(typed):
+                result = self.dictionary.search(typed, "cze", "startsWith")
+                self.assertEqual(result.base_forms, base_forms)
+                self.assertEqual(headwords(result), found)

@@ -8,6 +8,8 @@ enum Language {
 
   /// as words.lang in the database
   int get code => index;
+
+  String get isoCode => this == eng ? 'en' : 'cs';
 }
 
 enum SearchMode { startsWith, wholeWord, fulltext }
@@ -35,7 +37,15 @@ abstract interface class Dictionary {
 
   Map<String, String> get meta;
 
-  Future<SearchResult> search(String query, Language language, SearchMode mode);
+  /// A word [fromText] has the right diacritics, and its base form is wanted
+  /// even when it is a headword ("děti"). The website takes every word for a
+  /// typed one.
+  Future<SearchResult> search(
+    String query,
+    Language language,
+    SearchMode mode, {
+    bool fromText = false,
+  });
 
   Future<void> close();
 }
@@ -122,14 +132,16 @@ class SearchResult {
   bool get isEmpty => groups.isEmpty;
 }
 
-/// The website searches the same way (web/web/dictionary.py): a change belongs
-/// to both.
+/// web/web/dictionary.py shares these ranking rules.
 class SqlDictionary implements Dictionary {
   SqlDictionary._(this._db, this._foldMap, this._negationPrefixes, this.meta);
 
   static const schemaVersion = '2';
 
   static const rowLimit = 300;
+
+  /// A 1.5-point Zipf gap excludes rare readings like "žena" from "hnát".
+  static const _rarerBaseForm = 150;
 
   static final _wordPattern = RegExp(r'[\p{L}\p{N}]+', unicode: true);
   static const _columns =
@@ -179,7 +191,6 @@ class SqlDictionary implements Dictionary {
   ];
 
   static final _unsafeCharacters = RegExp(r'[\u0000-\u001F\u007F]');
-  static final _combiningMarks = RegExp(r'[\u0300-\u036F]');
   static final _decomposed = RegExp(r'[A-Za-z][\u0301\u030A\u030C]');
 
   /// Some macOS apps write Czech letters decomposed; typed text and the
@@ -226,8 +237,9 @@ class SqlDictionary implements Dictionary {
   Future<SearchResult> search(
     String query,
     Language language,
-    SearchMode mode,
-  ) async {
+    SearchMode mode, {
+    bool fromText = false,
+  }) async {
     var text = _composeCzech(query.replaceAll(_unsafeCharacters, ' ')).trim();
     if (text.length > Dictionary.maxQueryLength) {
       text = text.substring(0, Dictionary.maxQueryLength).trim();
@@ -243,54 +255,81 @@ class SqlDictionary implements Dictionary {
       );
     }
 
-    // Each mode also takes the better kinds of matches (the start of the
-    // headword, whole words), so that the row limit of the broad query cannot
-    // push them out before the final ranking.
-    final parts = switch (mode) {
-      SearchMode.startsWith => [await _startsWith(key, language)],
-      SearchMode.wholeWord => [
-        await _startsWithWords(tokens, key, language),
-        await _wholeWord(tokens, key, language),
-      ],
-      SearchMode.fulltext => [
-        await _startsWith(key, language),
+    var (direct, truncated) = mode == SearchMode.wholeWord
+        ? await _wholeWord(tokens, key, language)
+        : await _startsWith(key, language);
+    // Only the row limit can hide matches at the start of a headword.
+    if (mode == SearchMode.wholeWord && truncated) {
+      direct.addAll(await _startsWithWords(tokens, key, language));
+    } else if (mode == SearchMode.fulltext) {
+      for (final (entries, more) in [
         await _wholeWord(tokens, key, language),
         await _fulltext(key, language),
-      ],
-    };
-    final direct = [
-      for (final (entries, _) in parts)
-        for (final entry in entries)
-          // "Anywhere" means the text as typed, also with "%" or "-" in it.
-          if (mode != SearchMode.fulltext ||
-              fold(entry.text(language)).contains(key))
-            entry,
-    ];
-    var truncated = parts.any((part) => part.$2);
-
-    var baseForms = const <String>[];
-    final viaBaseForm = <Entry>[];
-    // A typed word that is a headword itself needs no base form: "žena" is
-    // also a rare form of "hnát", but nobody looking up "žena" means that.
-    final isHeadword = direct.any((entry) => fold(entry.text(language)) == key);
-    if (language == Language.cze && tokens.length == 1 && !isHeadword) {
-      baseForms = [
-        for (final lemma in await _baseForms(tokens.single, _exactWord(text)))
-          if (fold(lemma) != key) lemma,
-      ];
-      for (final lemma in baseForms) {
-        final (rows, more) = await _wholeWord(
-          [fold(lemma)],
-          fold(lemma),
-          language,
-        );
+      ]) {
+        direct.addAll(entries);
         truncated |= more;
-        // The folded lookup also finds words that differ in diacritics only
-        // ("byt" for "být"), so keep the entries with the exact base form.
-        viaBaseForm.addAll(
-          rows.where((entry) => words(entry.cze.toLowerCase()).contains(lemma)),
-        );
       }
+      // Whole words can match even when the separators differ.
+      direct.removeWhere((entry) => !fold(entry.text(language)).contains(key));
+    }
+
+    final lowerText = text.toLowerCase();
+    final (spelling, czechLemmas) = switch (tokens) {
+      [final word] when language == Language.cze => await _czechBaseForms(
+        lowerText,
+        word,
+        fromText: fromText,
+      ),
+      _ => (null, const <String>[]),
+    };
+    // SQL puts the highest-ranked exact match first.
+    final headwordRank = direct
+        .takeWhile((entry) => fold(entry.text(language)) == key)
+        .where((entry) => _isSpelled(entry.text(language), spelling))
+        .firstOrNull
+        ?.rank(language);
+    final lemmas = switch (language) {
+      // "whispered" is a headword with fewer translations than "whisper".
+      Language.eng => await _englishBaseForms(
+        lowerText,
+        key,
+        tokens.length,
+        isUnknown: mode == SearchMode.wholeWord
+            ? headwordRank == null
+            : direct.isEmpty,
+      ),
+      Language.cze when headwordRank == null || fromText => czechLemmas,
+      Language.cze => const <String>[],
+    };
+    final baseForms = <String>[];
+    final viaBaseForm = <Entry>[];
+    for (final lemma in lemmas) {
+      if (lemma == lowerText) continue;
+      final lemmaKey = fold(lemma);
+      final (rows, more) = await _wholeWord(
+        words(lemmaKey),
+        lemmaKey,
+        language,
+      );
+      // Folding also finds "byt" for "být".
+      final lemmaWords = words(lemma);
+      final exact = [
+        for (final entry in rows)
+          if (_containsPhrase(
+            words(entry.text(language).toLowerCase()),
+            lemmaWords,
+          ))
+            entry,
+      ];
+      final entries = exact.isEmpty ? rows : exact;
+      if (entries.isEmpty ||
+          headwordRank != null &&
+              entries.first.rank(language) < headwordRank - _rarerBaseForm) {
+        continue;
+      }
+      baseForms.add(lemma);
+      truncated |= more;
+      viaBaseForm.addAll(entries);
     }
 
     return SearchResult(
@@ -298,8 +337,10 @@ class SqlDictionary implements Dictionary {
       language: language,
       mode: mode,
       groups: _rankAndGroup(
-        text,
+        lowerText,
+        spelling,
         key,
+        tokens,
         language,
         direct,
         viaBaseForm,
@@ -308,14 +349,6 @@ class SqlDictionary implements Dictionary {
       baseForms: baseForms,
       truncated: truncated,
     );
-  }
-
-  String? _exactWord(String text) {
-    if (_combiningMarks.hasMatch(text)) return null;
-    final exact = words(text.toLowerCase());
-    // without diacritics typed, any diacritics may be meant
-    if (exact.length != 1 || fold(exact.single) == exact.single) return null;
-    return exact.single;
   }
 
   Future<List<Entry>> _entries(String sql, List<Object?> arguments) async => [
@@ -338,7 +371,7 @@ class SqlDictionary implements Dictionary {
     return _limited(entries);
   }
 
-  Future<(List<Entry>, bool)> _startsWithWords(
+  Future<Iterable<Entry>> _startsWithWords(
     List<String> tokens,
     String key,
     Language language,
@@ -353,10 +386,12 @@ class SqlDictionary implements Dictionary {
       '${_order(language, rowLimit + 1)}',
       [key, '$key\u{10FFFF}', key.length, key.length, key],
     );
-    return _limited([
-      for (final entry in entries)
-        if (_startsWithPhrase(words(fold(entry.text(language))), tokens)) entry,
-    ]);
+    return entries
+        .where(
+          (entry) =>
+              _startsWithPhrase(words(fold(entry.text(language))), tokens),
+        )
+        .take(rowLimit);
   }
 
   Future<(List<Entry>, bool)> _wholeWord(
@@ -430,15 +465,80 @@ class SqlDictionary implements Dictionary {
       ? (entries.sublist(0, rowLimit), true)
       : (entries, false);
 
-  Future<List<String>> _baseForms(String key, String? exact) async {
-    // Typed diacritics pick the form: "nedělá" is "dělat", not "neděle", whose
-    // form "neděla" folds the same.
-    final found = await _baseFormsMatching(key, exact);
-    if (found != null && found.isEmpty && exact != null) {
-      // the typed diacritics may be wrong
-      return await _baseFormsMatching(key, null) ?? const [];
+  static final _contraction = RegExp(r"^.+?(n't|'(?:s|d|m|ll|re|ve))$");
+  static const _irregularContractions = {
+    "ain't": 'be',
+    "can't": 'can',
+    "shan't": 'shall',
+    "won't": 'will',
+  };
+
+  /// Someone typing "de" is unlikely to mean the dialectal "the".
+  Future<List<String>> _englishBaseForms(
+    String text,
+    String key,
+    int wordCount, {
+    required bool isUnknown,
+  }) async {
+    final lemmas = await _englishLemmas(key, unusual: isUnknown);
+    if (lemmas.isNotEmpty || wordCount == 1) return lemmas;
+    if (_contraction.firstMatch(key) case final match?) {
+      final word =
+          _irregularContractions[key] ??
+          text.substring(0, text.length - match[1]!.length);
+      return [word, ...await _englishLemmas(fold(word))];
     }
-    return found ?? const [];
+    if (wordCount > 4) return const [];
+    var phrases = [''];
+    var end = 0;
+    for (final match in _wordPattern.allMatches(key)) {
+      final word = match[0]!;
+      final variants = [word, ...(await _englishLemmas(word)).map(fold)];
+      final separator = key.substring(end, match.start);
+      phrases = [
+        for (final phrase in phrases)
+          for (final variant in variants) '$phrase$separator$variant',
+      ];
+      end = match.end;
+    }
+    if (phrases.singleOrNull == key) return const [];
+    final known = {
+      for (final row in await _db.select(
+        'SELECT DISTINCT eng_key FROM entries WHERE eng_key IN '
+        "(${List.filled(phrases.length, '?').join(', ')})",
+        phrases,
+      ))
+        row['eng_key'],
+    };
+    return phrases.where(known.contains).toList();
+  }
+
+  Future<List<String>> _englishLemmas(
+    String form, {
+    bool unusual = false,
+  }) async => [
+    for (final row in await _db.select(
+      'SELECT lemma FROM en_forms WHERE form_key = ? AND unusual <= ?',
+      [form, unusual ? 1 : 0],
+    ))
+      row['lemma']! as String,
+  ];
+
+  /// Also the word itself if it is known with its diacritics, which tell "nové"
+  /// (new) from "nově" (newly).
+  Future<(String?, List<String>)> _czechBaseForms(
+    String text,
+    String key, {
+    required bool fromText,
+  }) async {
+    final word = words(text).singleOrNull;
+    // Many people type without diacritics.
+    if (word != null && (fromText || fold(word) != word)) {
+      final lemmas = await _baseFormsMatching(key, word);
+      if (lemmas == null) return (word, const <String>[]);
+      if (lemmas.isNotEmpty) return (word, lemmas);
+    }
+    return (null, await _baseFormsMatching(key, null) ?? const []);
   }
 
   /// Null when the word is a base form itself.
@@ -510,40 +610,37 @@ class SqlDictionary implements Dictionary {
   }
 
   List<ResultGroup> _rankAndGroup(
-    String text,
+    String lowerText,
+    String? spelling,
     String key,
+    List<String> tokens,
     Language language,
     List<Entry> direct,
     List<Entry> viaBaseForm,
     List<String> baseForms,
   ) {
-    final lowerText = text.toLowerCase();
     final baseKeys = {for (final lemma in baseForms) fold(lemma)};
     final scored = <int, _Score>{};
 
     void add(Entry entry, {required bool fromBaseForm}) {
-      final head = entry.text(language);
+      final head = entry.text(language).toLowerCase();
       final headKey = fold(head);
       final int tier;
-      if (headKey == key) {
+      if (fromBaseForm) {
+        tier = baseKeys.contains(headKey) ? 1 : 4;
+      } else if (!_isSpelled(head, spelling)) {
+        tier = 6;
+      } else if (headKey == key) {
         tier = 0;
-      } else if (baseKeys.contains(headKey)) {
-        tier = 1;
-      } else if (!fromBaseForm && headKey.startsWith(key)) {
+      } else if (headKey.startsWith(key)) {
         tier = 2;
-      } else if (!fromBaseForm && _containsPhrase(words(headKey), words(key))) {
+      } else if (_containsPhrase(words(headKey), tokens)) {
         tier = 3;
-      } else if (fromBaseForm) {
-        tier = 4;
       } else {
         tier = 5;
       }
       // "být" before "byt" when "být" was typed
-      final exact =
-          head.toLowerCase() == lowerText ||
-              baseForms.contains(head.toLowerCase())
-          ? 0
-          : 1;
+      final exact = head == lowerText || baseForms.contains(head) ? 0 : 1;
       final score = _Score(tier, exact, headKey, entry, language);
       final previous = scored[entry.id];
       if (previous == null || score.compareTo(previous) < 0) {
@@ -566,6 +663,9 @@ class SqlDictionary implements Dictionary {
     }
     return groups.values.toList();
   }
+
+  static bool _isSpelled(String headword, String? spelling) =>
+      spelling == null || headword.toLowerCase().contains(spelling);
 
   static bool _startsWithPhrase(List<String> haystack, List<String> phrase) =>
       haystack.length >= phrase.length &&

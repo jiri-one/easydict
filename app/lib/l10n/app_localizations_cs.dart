@@ -194,7 +194,11 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get helpForms =>
-      'Česká slova můžete psát i v jiných tvarech: „psa“ najde „pes“, „očima“ najde „oko“. Na diakritice a velkých písmenech nezáleží.';
+      'Česká slova můžete psát i v jiných tvarech: „psa“ najde „pes“, „očima“ najde „oko“. Diakritiku ani velká písmena psát nemusíte.';
+
+  @override
+  String get helpFormsEnglish =>
+      'Stejně to funguje u anglických slov: „went“ najde „go“ a „children“ najde „child“.';
 
   @override
   String get helpTipsTitle => 'Tipy';
@@ -244,7 +248,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get dataCredits =>
-      'Anglicko-český slovník je svobodný slovník projektu Svobodné slovníky (GNU FDL 1.1 nebo pozdější), dříve GNU/FDL Anglicko-Český slovník. Tvary českých slov pocházejí z českého slovníku Hunspell (GNU GPL 2) a z Wikislovníku (CC BY-SA 4.0). Četnosti slov, podle kterých jsou běžné překlady první, pocházejí z wordfreq od Robyn Speer (CC BY-SA 4.0).';
+      'Anglicko-český slovník je svobodný slovník projektu Svobodné slovníky (GNU FDL 1.1 nebo pozdější), dříve GNU/FDL Anglicko-Český slovník. Tvary českých a anglických slov pocházejí z Wikislovníku (CC BY-SA 4.0), další české tvary z českého slovníku Hunspell (GNU GPL 2). Četnosti slov, podle kterých jsou běžné překlady první, pocházejí z wordfreq od Robyn Speer (CC BY-SA 4.0).';
 
   @override
   String get translators => 'Autoři překladů';

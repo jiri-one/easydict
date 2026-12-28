@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'data/dictionary.dart';
+import 'data/lookup.dart';
 
 class DictionarySearch extends ChangeNotifier {
   DictionarySearch(
@@ -25,12 +26,7 @@ class DictionarySearch extends ChangeNotifier {
   Object? _error;
 
   Language? _fallback;
-
-  /// also the combining marks of decomposed text
-  static final _czechLetters = RegExp(
-    '[ěščřžýáíéůúňťď\u030C\u0301\u030A]',
-    caseSensitive: false,
-  );
+  bool _fromText = false;
 
   String get query => _query;
   Language get language => _language;
@@ -43,6 +39,7 @@ class DictionarySearch extends ChangeNotifier {
     if (value == _query) return;
     _query = value;
     _fallback = null;
+    _fromText = false;
     _timer?.cancel();
     // A search of the previous text must not land (or switch the language).
     _generation++;
@@ -73,18 +70,20 @@ class DictionarySearch extends ChangeNotifier {
   /// Also drops a search still running, by its generation.
   void retry() => _restart();
 
-  /// Text from outside (another app, the clipboard, the command line) has no
-  /// language: Czech letters mean Czech, and when nothing is found, the other
-  /// language is tried.
   void lookUpText(String text) {
-    final language = _czechLetters.hasMatch(text) ? Language.cze : _language;
-    _start(text, language, fallback: language.other);
+    final word = Lookup.clean(text);
+    if (word.isEmpty) return;
+    final language = Lookup.czechLetters.hasMatch(word)
+        ? Language.cze
+        : _language;
+    _start(word, language, fallback: language.other);
   }
 
   void _start(String text, Language language, {Language? fallback}) {
     _query = text;
     _language = language;
     _fallback = fallback;
+    _fromText = true;
     _restart();
   }
 
@@ -99,20 +98,22 @@ class DictionarySearch extends ChangeNotifier {
 
   Future<void> _run() async {
     final generation = ++_generation;
-    final (query, language, mode, fallback) = (
+    final (query, mode, fallback, fromText) = (
       _query,
-      _language,
       _mode,
       _fallback,
+      _fromText,
     );
+    Future<SearchResult> search(Language language) =>
+        _dictionary.search(query, language, mode, fromText: fromText);
     _fallback = null;
     _searching = true;
     notifyListeners();
     try {
-      var result = await _dictionary.search(query, language, mode);
+      var result = await search(_language);
       if (generation != _generation) return;
       if (result.isEmpty && fallback != null) {
-        final other = await _dictionary.search(query, fallback, mode);
+        final other = await search(fallback);
         if (generation != _generation) return;
         if (!other.isEmpty) {
           _language = fallback;
@@ -132,6 +133,7 @@ class DictionarySearch extends ChangeNotifier {
   @override
   void dispose() {
     _timer?.cancel();
+    _generation++;
     super.dispose();
   }
 }

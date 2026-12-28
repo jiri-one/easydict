@@ -193,7 +193,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpForms =>
-      'You can also type Czech words in other forms: “psa” finds “pes”, “očima” finds “oko”. Diacritics and capital letters do not matter.';
+      'You can also type Czech words in other forms: “psa” finds “pes”, “očima” finds “oko”. You can leave out diacritics and capital letters.';
+
+  @override
+  String get helpFormsEnglish =>
+      'English words work the same way: “went” finds “go” and “children” finds “child”.';
 
   @override
   String get helpTipsTitle => 'Tips';
@@ -243,7 +247,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dataCredits =>
-      'The English–Czech dictionary is the free dictionary of the Svobodné slovníky project (GNU FDL 1.1 or later), formerly the GNU/FDL English-Czech Dictionary. Czech word forms come from the Czech Hunspell dictionary (GNU GPL 2) and from Wiktionary (CC BY-SA 4.0). Word frequencies, which put the common translations first, come from wordfreq by Robyn Speer (CC BY-SA 4.0).';
+      'The English–Czech dictionary is the free dictionary of the Svobodné slovníky project (GNU FDL 1.1 or later), formerly the GNU/FDL English-Czech Dictionary. Czech and English word forms come from Wiktionary (CC BY-SA 4.0), with additional Czech forms from the Czech Hunspell dictionary (GNU GPL 2). Word frequencies, which put the common translations first, come from wordfreq by Robyn Speer (CC BY-SA 4.0).';
 
   @override
   String get translators => 'Translators';

@@ -34,7 +34,13 @@ class HelpPage extends StatelessWidget {
           children: [
             section(l10n.speak, l10n.helpSpeech),
             section(l10n.helpModesTitle, l10n.helpModes),
-            section(l10n.helpFormsTitle, l10n.helpForms),
+            section(
+              l10n.helpFormsTitle,
+              // The website does not know the English forms yet.
+              kIsWeb
+                  ? l10n.helpForms
+                  : '${l10n.helpForms} ${l10n.helpFormsEnglish}',
+            ),
             if (isLinuxDesktop) section(l10n.shortcuts, l10n.helpShortcuts),
             section(
               l10n.helpTipsTitle,

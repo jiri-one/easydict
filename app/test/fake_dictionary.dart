@@ -9,6 +9,9 @@ class FakeDictionary implements Dictionary {
   /// thrown one by one by the searches
   List<Object> failures;
   int searches = 0;
+  String? lastQuery;
+  Language? lastLanguage;
+  bool? lastFromText;
   bool closed = false;
 
   @override
@@ -21,9 +24,13 @@ class FakeDictionary implements Dictionary {
   Future<SearchResult> search(
     String query,
     Language language,
-    SearchMode mode,
-  ) async {
+    SearchMode mode, {
+    bool fromText = false,
+  }) async {
     searches++;
+    lastQuery = query;
+    lastLanguage = language;
+    lastFromText = fromText;
     if (failures.isNotEmpty) {
       final failure = failures.first;
       failures = failures.sublist(1);

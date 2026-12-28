@@ -6,8 +6,9 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-from build_db import Folder, build, build_fold_map, dictionary_notice, rank  # noqa: E402
+from build_db import Folder, build, build_fold_map, dictionary_notice, english_form_rows, rank  # noqa: E402
 from extract_wiktionary_forms import drop_borrowed_tables  # noqa: E402
+from extract_wiktionary_forms_en import dictionary_headwords, extract  # noqa: E402
 from hunspell_forms import expand, forms_by_lemma, load_affixes  # noqa: E402
 
 AFF = """\
@@ -27,12 +28,16 @@ SFX y Y 1
 SFX y   ý     ější/E  [nv]ý
 SFX P Y 1
 SFX P   0     ův/Y    [^aeo]
+SFX D Y 2
+SFX D   o     ům      o
+SFX D   o     ova     o
 """
 
 DIC = """\
-6
+7
 zelený/YyN
 Novák/P
+Do/D
 osmdesátník/PF
 zakázaný/q
 zelené/q
@@ -45,6 +50,8 @@ dog\tpes\tn:\t\tMilan Svoboda
 green\tzelený\tadj:\t\t
 untranslated\t\tn:\t\t
 Novák's\tNovákův\t\t\t
+to\tdo\t\t\t
+house\tdům\t\t\t
 """
 
 FREQUENCIES = {
@@ -90,6 +97,7 @@ def test_fold_removes_diacritics_and_case():
     fold = Folder(build_fold_map(set()))
     assert fold("Žluťoučký KŮŇ úpěl ďábelské ódy") == "zlutoucky kun upel dabelske ody"
     assert fold("Straße Øresund") == "strasse oresund"
+    assert fold("don’t can´t") == "don't can't"
 
 
 def test_rank_is_the_rarest_word_minus_a_penalty_per_word():
@@ -114,7 +122,7 @@ def test_build_database(tmp_path, hunspell_dir):
     stats = build(output, en_cs, hunspell_dir, wiktionary, frequency_dir)
 
     db = sqlite3.connect(output)
-    assert stats["entries"] == 3  # the untranslated row is skipped
+    assert stats["entries"] == 5  # the untranslated row is skipped
     rows = db.execute("SELECT eng, cze, notes, special, author, eng_key, cze_key FROM entries ORDER BY id").fetchall()
     assert rows[0] == ("dog", "pes", "n:", None, "Milan Svoboda", "dog", "pes")
     assert rows[1][-1] == "zeleny"
@@ -126,8 +134,10 @@ def test_build_database(tmp_path, hunspell_dir):
 
     hunspell = set(db.execute("SELECT form_key, form, lemma FROM cs_forms_hunspell"))
     assert ("zelena", "zelená", "zelený") in hunspell  # folded key, form with diacritics, lemma
+    assert {form for _, form, lemma in hunspell if lemma == "do"} == {"dova"}  # not "dům", which is a word itself
     assert not any(form == "nejzelenější" for _, form, _ in hunspell)  # "nej" + another form: left to the app
     assert not any(form == "nezelená" for _, form, _ in hunspell)  # "ne" + another form: left to the app
+    assert db.execute("SELECT count(*) FROM en_forms").fetchone() == (0,)
 
     wiktionary_forms = set(db.execute("SELECT form_key, form, lemma FROM cs_forms_wiktionary"))
     assert wiktionary_forms == {("psa", "psa", "pes"), ("psovi", "psovi", "pes")}  # "kočka" is not used
@@ -183,3 +193,59 @@ def test_drop_borrowed_tables():
     assert forms["zašeptat"] == {"zašeptati"}
     assert {"lidé", "lidí"} <= forms["člověk"]
     assert "hůře" in forms["zle"] and "hůře" in forms["špatně"]
+
+
+def test_english_forms_leave_out_rare_lemmas():
+    fold = Folder(build_fold_map({"é"}))
+    forms = {"see": {"saw", "seen", "~seed"}, "saw": {"saws", "sawed"}, "numb": {"number"}, "come": {"came"},
+             "cum": {"came"}, "résumé": {"résumés"}, "unknown": {"unknowns"}}
+    frequencies = {"see": 6.1, "saw": 5.5, "numb": 3.6, "number": 5.7, "come": 6.0, "came": 5.9, "cum": 4.0, "résumé": 3.0}
+    headwords = {"see", "saw", "numb", "number", "come", "cum", "résumé"}
+    assert english_form_rows(forms, headwords, frequencies, fold) == {
+        ("saw", "see", False), ("seen", "see", False), ("seed", "see", True), ("saws", "saw", False),
+        ("sawed", "saw", False), ("came", "come", False), ("resumes", "résumé", False),
+    }
+
+
+def test_extract_english_forms(tmp_path):
+    def entry(word, pos, forms=(), senses=()):
+        return {
+            "lang_code": "en", "word": word, "pos": pos,
+            "forms": [{"form": form, "tags": tags.split()} for form, tags in forms],
+            "senses": [
+                {"tags": tags.split(), **({kind: [{"word": target} for target in targets]} if kind else {})}
+                for tags, kind, targets in senses
+            ],
+        }
+
+    kaikki = tmp_path / "kaikki.jsonl"
+    kaikki.write_text("\n".join(json.dumps(line) for line in [
+        entry("go", "verb", [("went", "past"), ("goes", "present singular third-person"), ("to go", "infinitive")]),
+        entry("went", "verb", senses=[("form-of past", "form_of", ["go"])]),
+        entry("gone", "verb", senses=[("form-of participle", "form_of", ["go"])]),
+        entry("be", "verb", [("art", "present second-person singular"), ("'s", "present singular third-person")]),
+        entry("art", "verb", senses=[("archaic form-of present second-person singular", "form_of", ["be"])]),
+        entry("lines", "noun", senses=[("form-of plural", "form_of", ["a vessel as shown by", "horizontal"])]),
+        entry("it", "pron", [("they", "plural subjective")]),
+        entry("do", "verb", [("doth", "archaic present singular third-person")]),
+        entry("doe", "verb", [("doeth", "present singular third-person")], [("alt-of obsolete", "alt_of", ["do"])]),
+        entry("shew", "verb", [("shewed", "past")], [("alt-of obsolete", "alt_of", ["show"])]),
+        entry("today", "noun", [("to-day", "alternative archaic")]),
+        entry("e", "character", [("es", "plural")]),
+        entry("May", "name", [("Mays", "plural")]),
+        entry("MRs", "noun", senses=[("form-of plural", "form_of", ["MR"])]),
+        entry("TV", "noun", [("TVs", "plural")]),
+        entry("dog", "noun", [("dog’s", "possessive plural"), ("dogs", "plural")]),
+        {**entry("pes", "noun", [("psa", "plural")]), "lang_code": "cs"},
+    ]), encoding="utf-8")
+    en_cs = tmp_path / "en-cs.txt"
+    words = "go went be art horizontal it they do doe show today may dog pes Mr TV".split()
+    en_cs.write_text("".join(f"{word}\t-\t\t\t\n" for word in words), encoding="utf-8")
+    assert extract(kaikki, dictionary_headwords(en_cs)) == {
+        "go": {"went", "goes", "gone"},
+        "do": {"~doth", "~doeth"},
+        "show": {"~shew", "~shewed"},
+        "today": {"~to-day"},
+        "dog": {"dogs"},
+        "tv": {"tvs"},
+    }

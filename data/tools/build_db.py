@@ -36,8 +36,11 @@ UPSTREAM_LAST_YEAR = 2021
 # Longest first: the app tries them in this order when a word is not found.
 NEGATION_PREFIXES = ("nejne", "nej", "ne")
 
-# Letters that have no Unicode decomposition but should still fold to ASCII.
-EXTRA_FOLDS = {"ł": "l", "ø": "o", "đ": "d", "ħ": "h", "ı": "i", "ß": "ss", "æ": "ae", "œ": "oe", "þ": "th"}
+# Letters that have no Unicode decomposition but should still fold to ASCII, and what is written for an apostrophe.
+EXTRA_FOLDS = {
+    "ł": "l", "ø": "o", "đ": "d", "ħ": "h", "ı": "i", "ß": "ss", "æ": "ae", "œ": "oe", "þ": "th",
+    **dict.fromkeys("‘’ʼ′´`", "'"),
+}
 
 SCHEMA = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
@@ -73,6 +76,12 @@ CREATE TABLE cs_forms_wiktionary (
     lemma TEXT NOT NULL,
     PRIMARY KEY (form_key, form, lemma)
 ) WITHOUT ROWID;
+CREATE TABLE en_forms (
+    form_key TEXT NOT NULL,
+    lemma TEXT NOT NULL,
+    unusual INTEGER NOT NULL,
+    PRIMARY KEY (form_key, lemma)
+) WITHOUT ROWID;
 """
 
 INDEXES = """
@@ -95,7 +104,7 @@ SOURCES = [
     {
         "name": "Wiktionary (via kaikki.org)",
         "license": "CC-BY-SA-4.0",
-        "url": "https://kaikki.org/dictionary/Czech/",
+        "url": "https://kaikki.org/dictionary/",
     },
     {
         "name": "wordfreq",
@@ -107,7 +116,7 @@ SOURCES = [
 
 def build_fold_map(extra_chars: set[str]) -> dict[str, str]:
     """Stored in the database, so that the app folds queries exactly like the keys."""
-    chars = {chr(c) for c in range(0xC0, 0x250)} | {chr(c) for c in range(0x300, 0x370)} | extra_chars
+    chars = {chr(c) for c in range(0xC0, 0x250)} | {chr(c) for c in range(0x300, 0x370)} | set(EXTRA_FOLDS) | extra_chars
     fold_map = {}
     for ch in sorted(chars):
         if ch != ch.lower() or len(ch) != 1:
@@ -218,6 +227,28 @@ def form_rows(forms_of: dict[str, set[str]], czech_words: set[str], fold: Folder
     return rows
 
 
+def english_form_rows(
+    forms_of: dict[str, set[str]], headwords: set[str], frequencies: dict[str, float], fold: Folder,
+) -> set[tuple[str, str, bool]]:
+    """(folded form, lowercase lemma, whether the form is unusual) rows.
+
+    A rare lemma explains nothing about a common form: "number" is hardly ever the
+    comparative of "numb", and "was" is not the plural of "wa".
+    """
+    lemmas_of: dict[str, set[str]] = {}
+    for lemma, forms in forms_of.items():
+        if lemma in headwords:
+            for form in forms:
+                lemmas_of.setdefault(form, set()).add(lemma)
+    rows = set()
+    for marked, lemmas in lemmas_of.items():
+        form = marked.removeprefix("~")
+        rivals = lemmas | {form} if form in headwords else lemmas
+        least = max(frequencies.get(word, 0.0) for word in rivals) - 1.6
+        rows.update((fold(form), lemma, form != marked) for lemma in lemmas if frequencies.get(lemma, 0.0) >= least)
+    return rows
+
+
 def build(
     output: Path,
     en_cs: Path,
@@ -225,6 +256,7 @@ def build(
     wiktionary: Path | None,
     frequency_dir: Path | None = None,
     header: Path | None = None,
+    english_forms: Path | None = None,
 ) -> dict[str, int]:
     rows = [columns for columns in read_en_cs(en_cs) if columns[1]]  # skip untranslated stubs
     en_freq = read_frequencies(frequency_dir / "en.tsv") if frequency_dir else {}
@@ -241,7 +273,7 @@ def build(
 
     entries = []
     words = set()
-    czech_words = set()
+    written = set()
     for entry_id, (eng, cze, notes, special, author) in enumerate(rows, 1):
         eng_key, cze_key = fold(eng), fold(cze)
         entries.append((
@@ -250,20 +282,30 @@ def build(
         ))
         words.update((ENG, word, entry_id) for word in words_of(eng_key))
         words.update((CZE, word, entry_id) for word in words_of(cze_key))
-        czech_words.update(words_of(cze.lower()))
+        written.update(words_of(cze))
     db.executemany("INSERT INTO entries VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", entries)
     db.executemany("INSERT INTO words VALUES (?, ?, ?)", sorted(words))
 
-    stats = {"entries": len(entries), "words": len(words), "forms_hunspell": 0, "forms_wiktionary": 0}
+    czech_words = {word.lower() for word in written}
+    stats = {"entries": len(entries), "words": len(words), "forms_hunspell": 0, "forms_wiktionary": 0, "forms_english": 0}
+    wiktionary_rows = form_rows(read_wiktionary_forms(wiktionary), czech_words, fold) if wiktionary else set()
+    db.executemany("INSERT INTO cs_forms_wiktionary VALUES (?, ?, ?)", sorted(wiktionary_rows))
+    stats["forms_wiktionary"] = len(wiktionary_rows)
     if hunspell_dir:
         hunspell = forms_by_lemma(hunspell_dir / "cs_CZ.dic", hunspell_dir / "cs_CZ.aff", wanted=czech_words)
-        hunspell_rows = sorted(form_rows(hunspell, czech_words, fold))
-        db.executemany("INSERT INTO cs_forms_hunspell VALUES (?, ?, ?)", hunspell_rows)
+        # The surname "Do" would make "dům" a form of the word "do". Such names
+        # explain only the forms that nothing else explains.
+        names = {stem: hunspell.pop(stem) for stem in list(hunspell) if stem != stem.lower() and stem.lower() in written}
+        hunspell_rows = form_rows(hunspell, czech_words, fold)
+        known = written | {form for _, form, _ in hunspell_rows | wiktionary_rows}
+        hunspell_rows |= {row for row in form_rows(names, czech_words, fold) if row[1] not in known}
+        db.executemany("INSERT INTO cs_forms_hunspell VALUES (?, ?, ?)", sorted(hunspell_rows))
         stats["forms_hunspell"] = len(hunspell_rows)
-    if wiktionary:
-        wiktionary_rows = sorted(form_rows(read_wiktionary_forms(wiktionary), czech_words, fold))
-        db.executemany("INSERT INTO cs_forms_wiktionary VALUES (?, ?, ?)", wiktionary_rows)
-        stats["forms_wiktionary"] = len(wiktionary_rows)
+    if english_forms:
+        headwords = {eng.lower() for eng, *_ in rows}
+        english_rows = sorted(english_form_rows(read_wiktionary_forms(english_forms), headwords, en_freq, fold))
+        # "resume" can be both a usual and an unusual form: the usual row comes first
+        stats["forms_english"] = db.executemany("INSERT OR IGNORE INTO en_forms VALUES (?, ?, ?)", english_rows).rowcount
 
     db.executescript(INDEXES)
     # The GFDL asks for the list of authors; the app shows it.
@@ -300,10 +342,11 @@ def main() -> None:
     parser.add_argument("--en-cs", type=Path, default=DATA_DIR / "en-cs" / "en-cs.txt")
     parser.add_argument("--hunspell-dir", type=Path, default=DATA_DIR / "cs-forms" / "hunspell")
     parser.add_argument("--wiktionary", type=Path, default=DATA_DIR / "cs-forms" / "wiktionary" / "forms.tsv")
+    parser.add_argument("--english-forms", type=Path, default=DATA_DIR / "en-forms" / "wiktionary" / "forms.tsv")
     parser.add_argument("--frequency-dir", type=Path, default=DATA_DIR / "frequency")
     parser.add_argument("--header", type=Path, default=DATA_DIR / "en-cs" / "_header",
                         help="licence notice template of the dictionary")
-    parser.add_argument("--no-forms", action="store_true", help="build without the Czech inflection tables")
+    parser.add_argument("--no-forms", action="store_true", help="build without the inflection tables")
     args = parser.parse_args()
 
     stats = build(
@@ -313,6 +356,7 @@ def main() -> None:
         None if args.no_forms else args.wiktionary,
         args.frequency_dir,
         args.header,
+        None if args.no_forms else args.english_forms,
     )
     size = args.output.stat().st_size / 1e6
     print(f"{args.output}: {size:.1f} MB, " + ", ".join(f"{key} {value}" for key, value in stats.items()))
