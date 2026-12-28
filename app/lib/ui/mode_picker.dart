@@ -1,6 +1,17 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../desktop_font.dart';
+import 'desktop_menu.dart';
+import 'keyboard.dart';
+
+double labelWidth(BuildContext context, String label, TextStyle style) =>
+    TextPainter.computeWidth(
+      text: TextSpan(text: label, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    ).ceilToDouble();
 
 class ModePicker<T> extends StatelessWidget {
   const ModePicker({
@@ -16,57 +27,87 @@ class ModePicker<T> extends StatelessWidget {
   final String title;
   final ValueChanged<T> onChanged;
 
-  static const _arrowSize = 18.0;
-
-  double minimumWidth(BuildContext context) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: labels[mode],
-        style: Theme.of(context).textTheme.bodyMedium,
-      ),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final width = (painter.minIntrinsicWidth + _arrowSize).ceilToDouble();
-    painter.dispose();
-    return width;
+  ({double expanded, double collapsed}) widths(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    double longest(TextStyle style) => labels.values
+        .map((label) => labelWidth(context, label, style))
+        .reduce(max);
+    return (
+      expanded: (longest(theme.labelLarge!) + 20) * labels.length,
+      collapsed:
+          longest(theme.bodyMedium!) +
+          min(MediaQuery.textScalerOf(context).scale(18), 28) +
+          12,
+    );
   }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final picker = box.maxWidth < MediaQuery.textScalerOf(context).scale(330)
-          ? _menu(context)
-          : SegmentedButton<T>(
-              showSelectedIcon: false,
-              style: isLinuxDesktop
-                  ? const ButtonStyle(
-                      padding: WidgetStatePropertyAll(
-                        EdgeInsets.symmetric(horizontal: 8),
-                      ),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    )
-                  : null,
-              segments: [
-                for (final entry in labels.entries)
-                  ButtonSegment(
-                    value: entry.key,
-                    label: Text(entry.value, textAlign: TextAlign.center),
+      final scaler = MediaQuery.textScalerOf(context);
+      if (isLinuxDesktop) {
+        if (box.maxWidth < widths(context).expanded) {
+          return desktopMenu<T>(
+            tooltip: withKeys(
+              '$title: ${labels[mode]}',
+              'Alt+1 / Alt+2 / Alt+3',
+            ),
+            onSelected: onChanged,
+            items: [
+              for (final (index, entry) in labels.entries.indexed)
+                DesktopMenuItem(
+                  value: entry.key,
+                  label: entry.value,
+                  keys: 'Alt+${index + 1}',
+                  autofocus: mode == entry.key,
+                  checked: mode == entry.key,
+                ),
+            ],
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 36),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      labels[mode]!,
+                      style: const TextStyle(height: 1.2),
+                    ),
                   ),
-              ],
-              selected: {mode},
-              onSelectionChanged: (modes) => onChanged(modes.single),
-            );
-      return isLinuxDesktop
-          ? Align(alignment: AlignmentDirectional.centerStart, child: picker)
-          : picker;
+                  Icon(Icons.arrow_drop_down, size: min(scaler.scale(18), 28)),
+                ],
+              ),
+            ),
+          );
+        }
+      } else if (box.maxWidth < scaler.scale(330)) {
+        return _menu(context);
+      }
+      return SegmentedButton<T>(
+        showSelectedIcon: false,
+        style: isLinuxDesktop
+            ? const ButtonStyle(
+                padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              )
+            : null,
+        segments: [
+          for (final (index, entry) in labels.entries.indexed)
+            ButtonSegment(
+              value: entry.key,
+              label: segmentLabel(entry.value, keys: 'Alt+${index + 1}'),
+            ),
+        ],
+        selected: {mode},
+        onSelectionChanged: (modes) => onChanged(modes.single),
+      );
     },
   );
 
   Widget _menu(BuildContext context) {
     final theme = Theme.of(context);
     final highlight = theme.colorScheme.onSurface.withValues(alpha: 0.12);
-    final header = isLinuxDesktop;
     return Theme(
       data: theme.copyWith(hoverColor: highlight, focusColor: highlight),
       child: PopupMenuButton<T>(
@@ -84,23 +125,17 @@ class ModePicker<T> extends StatelessWidget {
             ),
         ],
         child: Container(
-          constraints: BoxConstraints(minHeight: header ? 36 : 48),
-          decoration: header
-              ? null
-              : BoxDecoration(
-                  border: Border.all(color: theme.colorScheme.outline),
-                  borderRadius: BorderRadius.circular(24),
-                ),
-          padding: EdgeInsets.symmetric(
-            horizontal: header ? 0 : 16,
-            vertical: 4,
+          constraints: const BoxConstraints(minHeight: 48),
+          decoration: BoxDecoration(
+            border: Border.all(color: theme.colorScheme.outline),
+            borderRadius: BorderRadius.circular(24),
           ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Row(
-            mainAxisSize: header ? MainAxisSize.min : MainAxisSize.max,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Flexible(child: Text(labels[mode]!)),
-              const Icon(Icons.arrow_drop_down, size: _arrowSize),
+              const Icon(Icons.arrow_drop_down, size: 18),
             ],
           ),
         ),

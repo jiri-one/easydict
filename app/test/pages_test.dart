@@ -4,10 +4,12 @@ import 'package:easydict/desktop_font.dart';
 import 'package:easydict/l10n/app_localizations.dart';
 import 'package:easydict/settings.dart';
 import 'package:easydict/ui/about_page.dart';
+import 'package:easydict/ui/desktop_menu.dart';
 import 'package:easydict/ui/help_page.dart';
 import 'package:easydict/ui/home_page.dart';
 import 'package:easydict/ui/linux_window_frame.dart';
 import 'package:easydict/ui/settings_page.dart';
+import 'package:easydict/ui/shortcut_list.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -82,25 +84,27 @@ void main() {
       );
       final language = find.descendant(
         of: header,
-        matching: find.byTooltip(l10n.searchingEnglish),
+        matching: find.byTooltip('${l10n.searchingEnglish} (Alt+L)'),
       );
       final menu = find.descendant(
         of: header,
         matching: find.byType(PopupMenuButton<VoidCallback>),
       );
-      expect(tester.getTopLeft(field).dy, lessThan(70));
+      expect(find.text(l10n.dictionary), findsNothing);
+      expect(find.text(l10n.translateText), findsNothing);
+      expect(
+        tester.getTopLeft(field).dy,
+        greaterThan(tester.getBottomLeft(header).dy),
+      );
       expect(tester.getSize(field).width, greaterThan(250));
       await tester.tap(language);
       await tester.pumpAndSettle();
-      expect(find.byTooltip(l10n.searchingCzech), findsOneWidget);
+      expect(find.byTooltip('${l10n.searchingCzech} (Alt+L)'), findsOneWidget);
 
       await tester.tap(mode);
       await tester.pumpAndSettle();
       await tester.tap(
-        find.widgetWithText(
-          CheckedPopupMenuItem<SearchMode>,
-          l10n.modeWholeWord,
-        ),
+        find.widgetWithText(DesktopMenuItem<SearchMode>, l10n.modeWholeWord),
       );
       await tester.pumpAndSettle();
       expect(find.text(l10n.modeWholeWord), findsOneWidget);
@@ -109,7 +113,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
-      tester.view.physicalSize = const Size(700, 800);
+      tester.view.physicalSize = const Size(800, 800);
       await tester.pumpAndSettle();
       expect(mode, findsNothing);
       final wideModes = find.descendant(
@@ -128,11 +132,11 @@ void main() {
         find.descendant(of: header, matching: find.text(l10n.settings)),
         findsOneWidget,
       );
-      await tester.tap(find.byType(BackButton));
+      await tester.tap(find.byType(BackButtonIcon));
       await tester.pumpAndSettle();
       expect(field, findsOneWidget);
 
-      tester.view.physicalSize = const Size(720, 800);
+      tester.view.physicalSize = const Size(1249, 800);
       await tester.pumpWidget(
         app(
           HomePage(dictionary: FakeDictionary('x'), settings: settings),
@@ -227,7 +231,7 @@ void main() {
       await chord(LogicalKeyboardKey.altLeft, LogicalKeyboardKey.digit2);
       expect(find.text(l10n.modeWholeWord), findsOneWidget);
       await chord(LogicalKeyboardKey.altLeft, LogicalKeyboardKey.keyL);
-      expect(find.byTooltip(l10n.searchingCzech), findsOneWidget);
+      expect(find.byTooltip('${l10n.searchingCzech} (Alt+L)'), findsOneWidget);
       await tester.enterText(field, 'čokl');
       tester.widget<TextField>(field).controller!.selection =
           const TextSelection.collapsed(offset: 1);
@@ -273,7 +277,7 @@ void main() {
       await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
       await chord(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.slash);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      expect(find.byType(HelpPage), findsOneWidget);
+      expect(find.byType(ShortcutList), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);

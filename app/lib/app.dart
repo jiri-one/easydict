@@ -7,6 +7,7 @@ import 'l10n/app_localizations.dart';
 import 'settings.dart';
 import 'translation_controller.dart';
 import 'ui/home_page.dart';
+import 'ui/keyboard.dart';
 import 'ui/linux_window_frame.dart';
 import 'ui/logo.dart';
 
@@ -50,38 +51,77 @@ ThemeData appTheme(Brightness brightness, {String? fontFamily}) {
         surfaceContainerHighest: background,
         surfaceTint: Colors.transparent,
       );
+  final focus = isLinuxDesktop ? buttonFocus : null;
+  final overlay = isLinuxDesktop ? Colors.transparent : null;
   return ThemeData(
     fontFamily: fontFamily,
     colorScheme: colors,
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
     hoverColor: Colors.transparent,
+    focusColor: overlay,
+    iconButtonTheme: isLinuxDesktop
+        ? const IconButtonThemeData(
+            style: ButtonStyle(
+              animationDuration: Duration.zero,
+              backgroundBuilder: buttonFocus,
+              overlayColor: WidgetStatePropertyAll(Colors.transparent),
+            ),
+          )
+        : null,
+    popupMenuTheme: isLinuxDesktop
+        ? PopupMenuThemeData(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              side: BorderSide(color: foreground, width: 2),
+              borderRadius: BorderRadius.circular(6),
+            ),
+          )
+        : null,
+    tooltipTheme: isLinuxDesktop
+        ? const TooltipThemeData(waitDuration: Duration(milliseconds: 500))
+        : null,
+    inputDecorationTheme: isLinuxDesktop
+        ? InputDecorationThemeData(
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide(color: foreground, width: 3),
+            ),
+            hintFadeDuration: Duration.zero,
+          )
+        : null,
     expansionTileTheme: const ExpansionTileThemeData(
       expansionAnimationStyle: AnimationStyle.noAnimation,
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         animationDuration: Duration.zero,
+        overlayColor: overlay,
         foregroundColor: foreground,
         side: BorderSide(color: foreground),
-      ),
+      ).copyWith(backgroundBuilder: focus),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         animationDuration: Duration.zero,
+        overlayColor: overlay,
         minimumSize: const Size(64, 48),
-      ),
+      ).copyWith(backgroundBuilder: focus),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(animationDuration: Duration.zero),
+      style: TextButton.styleFrom(
+        animationDuration: Duration.zero,
+        overlayColor: overlay,
+      ).copyWith(backgroundBuilder: focus),
     ),
-    // Filled selection stays visible on monochrome displays.
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
         animationDuration: Duration.zero,
         foregroundColor: colors.onSurface,
+        overlayColor: overlay,
         selectedForegroundColor: colors.onSecondary,
         selectedBackgroundColor: colors.secondary,
+        padding: isLinuxDesktop ? EdgeInsets.zero : null,
       ),
     ),
   );

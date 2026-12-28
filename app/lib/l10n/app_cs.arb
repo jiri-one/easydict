@@ -79,7 +79,6 @@
   "helpTipsTitle": "Tipy",
   "helpTips": "Klepnutím na překlad ho vyhledáte v druhém jazyce nebo zkopírujete. Vlajka přepíná jazyk hledání.",
   "shortcuts": "Klávesové zkratky",
-  "helpShortcuts": "Ctrl+F nebo Ctrl+L · Přejít do vyhledávacího pole\n↓ z vyhledávacího pole · Přejít na výsledky\nTab nebo Shift+Tab · Přejít na další nebo předchozí prvek\nEnter · Použít vybraný prvek\nAlt+1, 2 nebo 3 · Změnit režim hledání\nAlt+L · Přepnout jazyk hledání\nAlt+T · Přepnout mezi slovníkem a překladem textu\nCtrl+Enter · Přeložit text\nF10 · Otevřít nabídku\nCtrl+, · Otevřít nastavení\nF1 nebo Ctrl+? · Otevřít nápovědu\nEsc · Smazat hledání nebo se vrátit\nEsc v překladači · Zrušit překlad nebo smazat text\nAlt+← · Vrátit se nebo zavřít okno\nCtrl+W · Vrátit se nebo zavřít okno\nCtrl+Q · Zavřít okno",
   "menu": "Nabídka",
   "filterShortcuts": "Hledat zkratku",
   "noShortcutFound": "Žádná zkratka neodpovídá.",

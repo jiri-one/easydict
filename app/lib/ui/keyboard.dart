@@ -2,6 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../desktop_font.dart';
 
+class PressOnce extends SingleActivator {
+  const PressOnce(super.trigger, {super.control, super.alt, super.shift})
+    : super(includeRepeats: false);
+}
+
 String withKeys(String label, String keys) =>
     isLinuxDesktop ? '$label ($keys)' : label;
 
@@ -56,4 +61,74 @@ class _FocusRings extends CustomPainter {
   @override
   bool shouldRepaint(_FocusRings old) =>
       outer != old.outer || inner != old.inner || radius != old.radius;
+}
+
+Widget buttonFocus(
+  BuildContext context,
+  Set<WidgetState> states,
+  Widget? child,
+) => FocusOutline(
+  focused: states.contains(WidgetState.focused),
+  radius: 100,
+  child: child!,
+);
+
+Widget focusAround(Widget child) {
+  if (!isLinuxDesktop) return child;
+  return Focus(
+    canRequestFocus: false,
+    child: Builder(
+      builder: (context) =>
+          FocusOutline(focused: Focus.of(context).hasFocus, child: child),
+    ),
+  );
+}
+
+Widget desktopTooltip(String message, {required Widget child}) => RawTooltip(
+  semanticsTooltip: message,
+  hoverDelay: const Duration(milliseconds: 500),
+  animationStyle: AnimationStyle.noAnimation,
+  ignorePointer: true,
+  positionDelegate: (details) => positionDependentBox(
+    size: details.overlaySize,
+    childSize: details.tooltipSize,
+    target: details.target,
+    verticalOffset: details.targetSize.height / 2 + 5,
+    preferBelow: true,
+  ),
+  tooltipBuilder: (context, _) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      margin: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.onSurface,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        message,
+        style: theme.textTheme.bodyMedium!.copyWith(
+          color: theme.colorScheme.surface,
+        ),
+      ),
+    );
+  },
+  child: child,
+);
+
+Widget segmentLabel(String label, {String? keys}) {
+  final text = Text(label, textAlign: TextAlign.center);
+  if (!isLinuxDesktop) return text;
+  final child = Builder(
+    builder: (context) => FocusOutline(
+      focused: Focus.of(context).hasFocus,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        child: text,
+      ),
+    ),
+  );
+  return keys == null
+      ? child
+      : desktopTooltip(withKeys(label, keys), child: child);
 }

@@ -14,12 +14,15 @@ import '../search_controller.dart';
 import '../settings.dart';
 import '../translation_controller.dart';
 import 'about_page.dart';
+import 'desktop_menu.dart';
 import 'help_page.dart';
+import 'keyboard.dart';
 import 'linux_window_frame.dart';
 import 'logo.dart';
 import 'mode_picker.dart';
 import 'results_view.dart';
 import 'settings_page.dart';
+import 'shortcut_list.dart';
 import 'translation_view.dart';
 
 bool get _isDesktop =>
@@ -222,21 +225,39 @@ class _HomePageState extends State<HomePage> {
     void openSettings() =>
         _open(SettingsPage(settings: widget.settings, translation: translator));
     void openHelp() => _open(const HelpPage());
-    final menu = PopupMenuButton<VoidCallback>(
-      key: _menu,
-      popUpAnimationStyle: AnimationStyle.noAnimation,
-      padding: isLinuxDesktop ? EdgeInsets.zero : const EdgeInsets.all(8),
-      style: isLinuxDesktop ? linuxHeaderButtonStyle(context) : null,
-      onSelected: (action) => action(),
-      itemBuilder: (context) => [
-        PopupMenuItem(value: openSettings, child: Text(l10n.settings)),
-        PopupMenuItem(value: openHelp, child: Text(l10n.help)),
-        PopupMenuItem(
-          value: () => _open(AboutPage(dictionary: widget.dictionary)),
-          child: Text(l10n.about),
-        ),
-      ],
-    );
+    void openShortcuts() => _open(const ShortcutList());
+    void openAbout() => _open(AboutPage(dictionary: widget.dictionary));
+    final menu = isLinuxDesktop
+        ? desktopMenu<VoidCallback>(
+            key: _menu,
+            tooltip: withKeys(l10n.menu, 'F10'),
+            onSelected: (action) => action(),
+            items: [
+              DesktopMenuItem(
+                value: openSettings,
+                label: l10n.settings,
+                keys: 'Ctrl+,',
+                autofocus: true,
+              ),
+              DesktopMenuItem(
+                value: openShortcuts,
+                label: l10n.shortcuts,
+                keys: 'Ctrl+?',
+              ),
+              DesktopMenuItem(value: openHelp, label: l10n.help, keys: 'F1'),
+              DesktopMenuItem(value: openAbout, label: l10n.about),
+            ],
+            child: Icon(Icons.menu, size: headerIconSize(context, 24)),
+          )
+        : PopupMenuButton<VoidCallback>(
+            popUpAnimationStyle: AnimationStyle.noAnimation,
+            onSelected: (action) => action(),
+            itemBuilder: (context) => [
+              PopupMenuItem(value: openSettings, child: Text(l10n.settings)),
+              PopupMenuItem(value: openHelp, child: Text(l10n.help)),
+              PopupMenuItem(value: openAbout, child: Text(l10n.about)),
+            ],
+          );
     if (_showTranslator) {
       _translationView ??= TranslationView(
         controller: translator!,
@@ -280,37 +301,45 @@ class _HomePageState extends State<HomePage> {
                 _focus.requestFocus,
           },
           if (isLinuxDesktop) ...{
-            if (translator != null)
-              const SingleActivator(LogicalKeyboardKey.keyT, alt: true):
-                  _switchMode,
-            const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true):
-                _canReturn ? _back : windowManager.close,
-            const SingleActivator(LogicalKeyboardKey.f10): () =>
-                _menu.currentState?.showButtonMenu(),
-            const SingleActivator(LogicalKeyboardKey.comma, control: true):
-                openSettings,
-            const SingleActivator(LogicalKeyboardKey.f1): openHelp,
-            for (final shift in [false, true])
-              SingleActivator(
-                LogicalKeyboardKey.question,
-                control: true,
-                shift: shift,
-              ): openHelp,
-            const SingleActivator(
-              LogicalKeyboardKey.slash,
-              control: true,
-              shift: true,
-            ): openHelp,
-            if (!_showTranslator) ...{
-              const SingleActivator(LogicalKeyboardKey.digit1, alt: true): () =>
-                  _search.mode = SearchMode.startsWith,
-              const SingleActivator(LogicalKeyboardKey.digit2, alt: true): () =>
-                  _search.mode = SearchMode.wholeWord,
-              const SingleActivator(LogicalKeyboardKey.digit3, alt: true): () =>
-                  _search.mode = SearchMode.fulltext,
-              const SingleActivator(LogicalKeyboardKey.keyL, alt: true): () =>
-                  _search.language = _search.language.other,
+            if (translator != null) ...{
+              const PressOnce(LogicalKeyboardKey.keyT, alt: true): _switchMode,
+              for (final key in [
+                LogicalKeyboardKey.pageUp,
+                LogicalKeyboardKey.pageDown,
+              ])
+                PressOnce(key, control: true): _switchMode,
+              if (_showTranslator)
+                const PressOnce(LogicalKeyboardKey.keyN, control: true): () {
+                  translator.edit(clear: true);
+                  _translationFocus.requestFocus();
+                },
             },
+            const PressOnce(LogicalKeyboardKey.arrowLeft, alt: true): _canReturn
+                ? _back
+                : windowManager.close,
+            if (_canReturn)
+              const PressOnce(LogicalKeyboardKey.keyW, control: true): _back,
+            const PressOnce(LogicalKeyboardKey.f10): () =>
+                _menu.currentState?.showButtonMenu(),
+            const PressOnce(LogicalKeyboardKey.comma, control: true):
+                openSettings,
+            const PressOnce(LogicalKeyboardKey.f1): openHelp,
+            ...shortcutListKeys(openShortcuts),
+            for (final (index, key) in const [
+              LogicalKeyboardKey.digit1,
+              LogicalKeyboardKey.digit2,
+              LogicalKeyboardKey.digit3,
+            ].indexed)
+              PressOnce(key, alt: true): () {
+                if (_showTranslator) {
+                  translator!.direction = Direction.values[index];
+                } else {
+                  _search.mode = SearchMode.values[index];
+                }
+              },
+            if (!_showTranslator)
+              const PressOnce(LogicalKeyboardKey.keyL, alt: true): () =>
+                  _search.language = _search.language.other,
           },
         },
         child: FocusScope(
@@ -320,7 +349,7 @@ class _HomePageState extends State<HomePage> {
             body: isLinuxDesktop
                 ? Column(
                     children: [
-                      _header(l10n, label, icon, menu),
+                      _header(l10n, menu),
                       Expanded(child: content),
                     ],
                   )
@@ -331,33 +360,19 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _header(
-    AppLocalizations l10n,
-    String label,
-    IconData icon,
-    Widget menu,
-  ) => ListenableBuilder(
+  Widget _header(AppLocalizations l10n, Widget menu) => ListenableBuilder(
     listenable: _showTranslator ? widget.translation! : _search,
-    builder: (context, _) {
-      final picker = _showTranslator
-          ? directionPicker(l10n, widget.translation!)
-          : _modePicker(l10n);
-      return LinuxHeaderBar(
-        content: picker,
-        minimumContentWidth: picker.minimumWidth(context),
-        actions: [
-          if (!_showTranslator) _languageButton(l10n),
-          if (widget.translation != null)
-            IconButton(
-              tooltip: label,
-              icon: Icon(icon, size: 20),
-              style: linuxHeaderButtonStyle(context),
-              onPressed: _switchMode,
-            ),
-          menu,
-        ],
-      );
-    },
+    builder: (context, _) => TextFieldTapRegion(
+      child: LinuxHeaderBar(
+        translator: _showTranslator,
+        onSwitch: widget.translation == null ? null : _switchMode,
+        picker: _showTranslator
+            ? directionPicker(l10n, widget.translation!)
+            : _modePicker(l10n),
+        language: _showTranslator ? null : _languageButton(l10n),
+        menu: menu,
+      ),
+    ),
   );
 
   AppBar _appBar(
@@ -455,15 +470,18 @@ class _HomePageState extends State<HomePage> {
     final tooltip = english ? l10n.searchingEnglish : l10n.searchingCzech;
     final flag = Image.asset(
       english ? 'assets/images/flag_en.png' : 'assets/images/flag_cs.png',
-      height: 16,
+      height: isLinuxDesktop ? headerIconSize(context, 16) : 16,
+      fit: isLinuxDesktop ? BoxFit.contain : null,
       semanticLabel: english ? l10n.english : l10n.czech,
     );
     if (isLinuxDesktop) {
-      return IconButton(
-        tooltip: tooltip,
-        style: linuxHeaderButtonStyle(context),
-        onPressed: switchLanguage,
-        icon: flag,
+      return desktopTooltip(
+        withKeys(tooltip, 'Alt+L'),
+        child: IconButton(
+          style: linuxHeaderButtonStyle(context),
+          onPressed: switchLanguage,
+          icon: flag,
+        ),
       );
     }
     return Tooltip(

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/dictionary.dart';
+import '../desktop_font.dart';
 import '../l10n/app_localizations.dart';
 import '../translation_controller.dart';
 
@@ -43,10 +44,21 @@ class ModelControl extends StatelessWidget {
             ? '${(engine.downloadSize(from) / 1000000).ceil()} MB'
             : l10n.downloadError,
       );
-      button = FilledButton(
-        onPressed: () => controller.download(from),
-        child: Text(download == null ? l10n.download : l10n.retry),
-      );
+      final label = Text(download == null ? l10n.download : l10n.retry);
+      void start() => controller.download(from);
+      final colors = Theme.of(context).colorScheme;
+      // Changing the button type on download would discard keyboard focus.
+      button = isLinuxDesktop
+          ? OutlinedButton(
+              onPressed: start,
+              style: OutlinedButton.styleFrom(
+                backgroundColor: colors.primary,
+                foregroundColor: colors.onPrimary,
+                overlayColor: Colors.transparent,
+              ),
+              child: label,
+            )
+          : FilledButton(onPressed: start, child: label);
     }
     return Wrap(
       alignment: WrapAlignment.spaceBetween,

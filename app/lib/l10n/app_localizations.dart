@@ -569,12 +569,6 @@ abstract class AppLocalizations {
   /// **'Keyboard shortcuts'**
   String get shortcuts;
 
-  /// No description provided for @helpShortcuts.
-  ///
-  /// In en, this message translates to:
-  /// **'Ctrl+F or Ctrl+L · Focus the search field\n↓ from the search field · Go to the results\nTab or Shift+Tab · Move between controls\nEnter · Activate the focused control\nAlt+1, 2 or 3 · Change the search mode\nAlt+L · Switch the search language\nAlt+T · Switch between dictionary and translator\nCtrl+Enter · Translate the text\nF10 · Open the menu\nCtrl+, · Open settings\nF1 or Ctrl+? · Open help\nEsc · Clear the search or go back\nEsc in the translator · Cancel the translation or clear the text\nAlt+← · Go back or close the window\nCtrl+W · Go back or close the window\nCtrl+Q · Close the window'**
-  String get helpShortcuts;
-
   /// No description provided for @menu.
   ///
   /// In en, this message translates to:

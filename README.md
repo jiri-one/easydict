@@ -26,6 +26,45 @@ The builds of every release are on the [releases page](https://github.com/jiri-o
 - On the desktop, `easydict WORD` looks up a word. Open the translator with `easydict --translate` or pass it text with `easydict --translate "Where is the station?"`.
 - On Wayland, bind `sh -c 'easydict --translate "$(wl-paste --primary)"'` to a keyboard shortcut to translate the selection.
 
+## Keyboard
+
+On Linux, the menu and tooltips show keyboard shortcuts. Press Ctrl+? to see the full list and type to filter it. Letters without Ctrl or Alt work when you are not typing in a text field.
+
+| Keys | Action |
+| --- | --- |
+| **Everywhere** | |
+| Alt+T / Ctrl+Page Up / Ctrl+Page Down | Switch between the dictionary and text translation |
+| F10 | Open the menu |
+| Ctrl+, | Open settings |
+| F1 | Open help |
+| Ctrl+? | Show keyboard shortcuts |
+| Tab / Shift+Tab | Go to the next or previous control |
+| Enter | Use the focused control |
+| Alt+← / Ctrl+W | Go back or close the window |
+| Ctrl+Q | Close window |
+| **Dictionary** | |
+| Ctrl+F / Ctrl+L | Go to the search field |
+| Esc | Clear the search |
+| Alt+1 / Alt+2 / Alt+3 | Change the search mode |
+| Alt+L | Switch the search language |
+| ↓ / Enter | Go to the results |
+| ↑ / ↓ / Page Up / Page Down / Home / End | Choose a translation |
+| Enter | Show or hide its details |
+| P / Alt+P | Pronounce the word |
+| Shift+P | Pronounce the translation |
+| L | Look up the translation in the other language |
+| Ctrl+C | Copy the translation |
+| **Text translation** | |
+| Ctrl+Enter | Translate the text |
+| Alt+1 / Alt+2 / Alt+3 | Change the source language |
+| ← / → / ↑ / ↓ / Page Up / Page Down / Home / End | Choose a word in the text or its translation |
+| Enter | Look up the word in the dictionary |
+| Esc / Alt+← | Return from the word to the translation |
+| Ctrl+C | Copy the translation |
+| E | Edit the text |
+| Ctrl+N | Start a new text |
+| Esc | Cancel the translation, go back to the text or clear it |
+
 ## Repository
 
 - `app/` – the Flutter app for Linux, Windows, macOS and Android
@@ -86,6 +125,8 @@ Chcete-li překládat celé texty, stáhněte si pro zvolený směr otevřený m
 Na [webu](https://easydict.jiri.one) a ve [webové aplikaci](https://easydict.jiri.one/app) je k dispozici jen slovník. Web zatím nehledá základní tvary anglických slov.
 
 Na Androidu označte slovo v jiné aplikaci a zvolte *Vyhledat v EasyDictu*. Na počítači vyhledáte slovo příkazem `easydict SLOVO`. Příkaz `easydict --translate "Kde je nádraží?"` otevře překladač se zadaným textem. V Linuxu můžete v nabídce aplikací zvolit také *Přeložit text*.
+
+V Linuxu přepnete mezi slovníkem a překladem textu pomocí Alt+T, Ctrl+Page Up nebo Ctrl+Page Down. Ve slovníku přejdete pomocí Ctrl+F do vyhledávacího pole a šipkou ↓ na výsledky. V překladači spustíte překlad pomocí Ctrl+Enter. F10 otevře nabídku a Ctrl+? zobrazí všechny klávesové zkratky. V seznamu můžete rovnou psát a tím ho filtrovat.
 
 V Linuxu a na Androidu mohou slovník i překladač využívat další aplikace přes [API](app/README.md#api-for-other-applications).
 

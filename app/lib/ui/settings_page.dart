@@ -2,11 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/dictionary.dart';
+import '../desktop_font.dart';
 import '../l10n/app_localizations.dart';
 import '../settings.dart';
 import '../translation_controller.dart';
-import 'linux_window_frame.dart';
+import 'desktop_menu.dart';
+import 'keyboard.dart';
 import 'model_control.dart';
+import 'page_list.dart';
 
 Map<SearchMode, String> searchModeLabels(AppLocalizations l10n) => {
   SearchMode.startsWith: l10n.modeStartsWith,
@@ -28,73 +31,71 @@ class SettingsPage extends StatelessWidget {
         (defaultTargetPlatform == TargetPlatform.linux ||
             defaultTargetPlatform == TargetPlatform.windows ||
             defaultTargetPlatform == TargetPlatform.macOS);
-    return Scaffold(
-      appBar: pageHeader(context, l10n.settings),
-      body: SafeArea(
-        child: ListenableBuilder(
-          listenable: settings,
-          builder: (context, _) => ListView(
-            children: [
-              _Section(l10n.settingsSearch),
-              _Choice<Language>(
-                title: l10n.defaultLanguage,
-                value: settings.language,
-                options: {Language.eng: l10n.english, Language.cze: l10n.czech},
-                onChanged: (value) => settings.language = value,
-              ),
-              _Choice<SearchMode>(
-                title: l10n.defaultMode,
-                value: settings.mode,
-                options: searchModeLabels(l10n),
-                onChanged: (value) => settings.mode = value,
-              ),
-              if (desktop)
-                SwitchListTile(
-                  title: Text(l10n.clipboardLookup),
-                  subtitle: Text(l10n.clipboardLookupHint),
-                  value: settings.clipboardLookup,
-                  onChanged: (value) => settings.clipboardLookup = value,
-                ),
-              if (translation case final controller?) ...[
-                _Section(l10n.translateText),
-                for (final from in Language.values)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    child: ListenableBuilder(
-                      listenable: controller,
-                      builder: (context, _) =>
-                          ModelControl(controller: controller, from: from),
-                    ),
-                  ),
-              ],
-              _Section(l10n.settingsAppearance),
-              _Choice<ThemeMode>(
-                title: l10n.theme,
-                value: settings.themeMode,
-                options: {
-                  ThemeMode.system: l10n.themeSystem,
-                  ThemeMode.light: l10n.themeLight,
-                  ThemeMode.dark: l10n.themeDark,
-                },
-                onChanged: (value) => settings.themeMode = value,
-              ),
-              _Choice<String>(
-                title: l10n.appLanguage,
-                value: settings.locale?.languageCode ?? '',
-                options: {
-                  '': l10n.systemLanguage,
-                  'cs': 'Čeština',
-                  'en': 'English',
-                },
-                onChanged: (value) =>
-                    settings.locale = value.isEmpty ? null : Locale(value),
-              ),
-            ],
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) => PageList(
+        title: l10n.settings,
+        children: [
+          _Section(l10n.settingsSearch),
+          _Choice<Language>(
+            title: l10n.defaultLanguage,
+            value: settings.language,
+            options: {Language.eng: l10n.english, Language.cze: l10n.czech},
+            onChanged: (value) => settings.language = value,
           ),
-        ),
+          _Choice<SearchMode>(
+            title: l10n.defaultMode,
+            value: settings.mode,
+            options: searchModeLabels(l10n),
+            onChanged: (value) => settings.mode = value,
+          ),
+          if (desktop)
+            focusAround(
+              SwitchListTile(
+                title: Text(l10n.clipboardLookup),
+                subtitle: Text(l10n.clipboardLookupHint),
+                value: settings.clipboardLookup,
+                onChanged: (value) => settings.clipboardLookup = value,
+              ),
+            ),
+          if (translation case final controller?) ...[
+            _Section(l10n.translateText),
+            for (final from in Language.values)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: ListenableBuilder(
+                  listenable: controller,
+                  builder: (context, _) =>
+                      ModelControl(controller: controller, from: from),
+                ),
+              ),
+          ],
+          _Section(l10n.settingsAppearance),
+          _Choice<ThemeMode>(
+            title: l10n.theme,
+            value: settings.themeMode,
+            options: {
+              ThemeMode.system: l10n.themeSystem,
+              ThemeMode.light: l10n.themeLight,
+              ThemeMode.dark: l10n.themeDark,
+            },
+            onChanged: (value) => settings.themeMode = value,
+          ),
+          _Choice<String>(
+            title: l10n.appLanguage,
+            value: settings.locale?.languageCode ?? '',
+            options: {
+              '': l10n.systemLanguage,
+              'cs': 'Čeština',
+              'en': 'English',
+            },
+            onChanged: (value) =>
+                settings.locale = value.isEmpty ? null : Locale(value),
+          ),
+        ],
       ),
     );
   }
@@ -138,6 +139,30 @@ class _Choice<T> extends StatelessWidget {
         builder: (context, box) {
           if (box.maxWidth <
               MediaQuery.textScalerOf(context).scale(80) * options.length) {
+            if (isLinuxDesktop) {
+              return desktopMenu<T>(
+                tooltip: title,
+                onSelected: onChanged,
+                items: [
+                  for (final MapEntry(:key, value: label) in options.entries)
+                    DesktopMenuItem(
+                      value: key,
+                      label: label,
+                      checked: key == value,
+                      autofocus: key == value,
+                    ),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(options[value]!)),
+                      const Icon(Icons.arrow_drop_down),
+                    ],
+                  ),
+                ),
+              );
+            }
             return DropdownButton<T>(
               value: value,
               isExpanded: true,
@@ -155,7 +180,10 @@ class _Choice<T> extends StatelessWidget {
             showSelectedIcon: false,
             segments: [
               for (final MapEntry(:key, value: label) in options.entries)
-                ButtonSegment(value: key, label: Text(label)),
+                ButtonSegment(
+                  value: key,
+                  label: isLinuxDesktop ? segmentLabel(label) : Text(label),
+                ),
             ],
             selected: {value},
             onSelectionChanged: (selection) => onChanged(selection.single),
