@@ -1,3 +1,8 @@
+# A clean Windows lacks the Visual C++ runtime, so every part links it statically.
+# The policy lets Flutter's and the plugins' own files follow the setting.
+set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 # Project-level configuration.
 cmake_minimum_required(VERSION 3.14)
 project(easydict LANGUAGES CXX)
