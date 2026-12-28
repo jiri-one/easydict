@@ -145,12 +145,7 @@ class _TranslationViewState extends State<TranslationView> {
           return body;
         }
         return CallbackShortcuts(
-          bindings: {
-            const SingleActivator(
-              LogicalKeyboardKey.keyE,
-              includeRepeats: false,
-            ): _edit,
-          },
+          bindings: {const PressOnce(LogicalKeyboardKey.keyE): _edit},
           child: body,
         );
       },
@@ -195,10 +190,10 @@ class _TranslationViewState extends State<TranslationView> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  keyTooltip(
+                  desktopTooltip(
                     empty ? l10n.paste : l10n.clear,
-                    empty ? 'Ctrl+V' : 'Esc',
-                    TextButton.icon(
+                    keys: empty ? 'Ctrl+V' : 'Esc',
+                    child: TextButton.icon(
                       onPressed: empty
                           ? () => _paste(context)
                           : isLinuxDesktop
@@ -208,10 +203,10 @@ class _TranslationViewState extends State<TranslationView> {
                       label: Text(empty ? l10n.paste : l10n.clear),
                     ),
                   ),
-                  keyTooltip(
+                  desktopTooltip(
                     l10n.translate,
-                    'Ctrl+Enter',
-                    FilledButton(
+                    keys: 'Ctrl+Enter',
+                    child: FilledButton(
                       onPressed: input.text.trim().isEmpty
                           ? null
                           : controller.translate,
@@ -255,10 +250,10 @@ class _TranslationViewState extends State<TranslationView> {
               ),
               status(
                 translating
-                    ? keyTooltip(
+                    ? desktopTooltip(
                         l10n.cancel,
-                        'Esc',
-                        OutlinedButton(
+                        keys: 'Esc',
+                        child: OutlinedButton(
                           onPressed: controller.edit,
                           child: Text(l10n.cancel),
                         ),
@@ -288,19 +283,19 @@ class _TranslationViewState extends State<TranslationView> {
     spacing: 8,
     runSpacing: 8,
     children: [
-      keyTooltip(
+      desktopTooltip(
         l10n.edit,
-        'E',
-        OutlinedButton.icon(
+        keys: 'E',
+        child: OutlinedButton.icon(
           onPressed: _edit,
           icon: const Icon(Icons.edit_outlined),
           label: Text(l10n.edit),
         ),
       ),
-      keyTooltip(
+      desktopTooltip(
         l10n.newText,
-        'Ctrl+N',
-        OutlinedButton.icon(
+        keys: 'Ctrl+N',
+        child: OutlinedButton.icon(
           onPressed: () => _edit(clear: true),
           icon: const Icon(Icons.add),
           label: Text(l10n.newText),
@@ -680,17 +675,10 @@ class _WordsState extends State<_Words> {
   Widget build(BuildContext context) => CallbackShortcuts(
     bindings: {
       if (!_selecting)
-        const SingleActivator(
-          LogicalKeyboardKey.keyC,
-          control: true,
-          includeRepeats: false,
-        ): () =>
-            copyTranslation(context, widget.result),
+        const PressOnce(LogicalKeyboardKey.keyC, control: true): () =>
+            copyText(context, widget.result),
       if (widget.focus.hasPrimaryFocus) ...{
-        const SingleActivator(
-          LogicalKeyboardKey.enter,
-          includeRepeats: false,
-        ): () =>
+        const SingleActivator(LogicalKeyboardKey.enter): () =>
             _lookUp(_current),
         const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
             _move(_step(_current, -1)),

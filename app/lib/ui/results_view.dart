@@ -175,59 +175,28 @@ class ResultsViewState extends State<ResultsView> {
     _goTo(nearest);
   }
 
-  KeyEventResult _rowKey(int index, KeyEvent event) {
-    final keyboard = HardwareKeyboard.instance;
-    if (event is KeyUpEvent ||
-        keyboard.isAltPressed ||
-        keyboard.isMetaPressed) {
-      return KeyEventResult.ignored;
-    }
+  Map<ShortcutActivator, VoidCallback> _rowKeys(int index) {
     final row = _rows[index];
     final language = widget.result.language;
     final translation = row.entry.text(language.other);
-    final key = event.logicalKey;
-    if (keyboard.isControlPressed) {
-      if (key != LogicalKeyboardKey.keyC ||
-          keyboard.isShiftPressed ||
-          primaryFocus?.context
-                  ?.findAncestorWidgetOfExactType<EditableText>() !=
-              null) {
-        return KeyEventResult.ignored;
-      }
-      if (event is KeyDownEvent) copyTranslation(context, translation);
-    } else if (key == LogicalKeyboardKey.keyP) {
-      if (event is KeyDownEvent) {
-        if (keyboard.isShiftPressed) {
-          speakWord(context, translation, language.other);
-        } else {
-          speakHeadword();
-        }
-      }
-    } else if (!keyboard.isShiftPressed) {
-      switch (key) {
-        case LogicalKeyboardKey.keyL:
-          if (event is KeyDownEvent) {
-            widget.onLookUp(translation, language.other);
-          }
-        case LogicalKeyboardKey.arrowDown:
-          _goTo(index + 1);
-        case LogicalKeyboardKey.arrowUp:
-          _goTo(row.tile?.hasPrimaryFocus == true ? index - 1 : index);
-        case LogicalKeyboardKey.home:
-          _goTo(0);
-        case LogicalKeyboardKey.end:
-          _goTo(_rows.length - 1);
-        case LogicalKeyboardKey.pageUp:
-          _page(index, -1);
-        case LogicalKeyboardKey.pageDown:
-          _page(index, 1);
-        default:
-          return KeyEventResult.ignored;
-      }
-    } else {
-      return KeyEventResult.ignored;
-    }
-    return KeyEventResult.handled;
+    return {
+      const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+          _goTo(index + 1),
+      const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+          _goTo(row.tile?.hasPrimaryFocus == true ? index - 1 : index),
+      const SingleActivator(LogicalKeyboardKey.home): () => _goTo(0),
+      const SingleActivator(LogicalKeyboardKey.end): () =>
+          _goTo(_rows.length - 1),
+      const SingleActivator(LogicalKeyboardKey.pageUp): () => _page(index, -1),
+      const SingleActivator(LogicalKeyboardKey.pageDown): () => _page(index, 1),
+      const PressOnce(LogicalKeyboardKey.keyP): speakHeadword,
+      const PressOnce(LogicalKeyboardKey.keyP, shift: true): () =>
+          speakWord(context, translation, language.other),
+      const PressOnce(LogicalKeyboardKey.keyL): () =>
+          widget.onLookUp(translation, language.other),
+      const PressOnce(LogicalKeyboardKey.keyC, control: true): () =>
+          copyText(context, translation),
+    };
   }
 
   void _setExpanded(_Row row, bool expanded) {
@@ -279,7 +248,8 @@ class ResultsViewState extends State<ResultsView> {
             ),
           )
         : null;
-    final list = ListView.builder(
+    return ListView.builder(
+      // A new result starts at the top, not where the old one was scrolled.
       key: ObjectKey(result),
       controller: isLinuxDesktop ? _scroll : null,
       padding: const EdgeInsets.only(bottom: 24),
@@ -312,20 +282,17 @@ class ResultsViewState extends State<ResultsView> {
           ],
         );
         if (!isLinuxDesktop) return item;
-        return Focus(
-          canRequestFocus: false,
-          onKeyEvent: (_, event) => _rowKey(i, event),
-          onFocusChange: (focused) {
-            if (focused && row.tile?.hasPrimaryFocus == true) _reveal(row);
-          },
-          child: item,
+        return CallbackShortcuts(
+          bindings: _rowKeys(i),
+          child: Focus(
+            canRequestFocus: false,
+            onFocusChange: (focused) {
+              if (focused && row.tile?.hasPrimaryFocus == true) _reveal(row);
+            },
+            child: item,
+          ),
         );
       },
-    );
-    if (!isLinuxDesktop) return list;
-    return Theme(
-      data: theme.copyWith(focusColor: Colors.transparent),
-      child: list,
     );
   }
 }
@@ -491,10 +458,10 @@ class _EntryDetails extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              keyTooltip(
+              desktopTooltip(
                 l10n.lookUp(translation),
-                'L',
-                OutlinedButton.icon(
+                keys: 'L',
+                child: OutlinedButton.icon(
                   icon: const Icon(Icons.search),
                   label: Text(l10n.lookUp(translation)),
                   onPressed: () => onLookUp(translation, language.other),
@@ -509,11 +476,7 @@ class _EntryDetails extends StatelessWidget {
   }
 }
 
-Widget keyTooltip(String label, String keys, Widget child) => isLinuxDesktop
-    ? Tooltip(message: withKeys(label, keys), child: child)
-    : child;
-
-Future<bool> _copyText(String text) async {
+Future<bool> _copy(String text) async {
   try {
     await Clipboard.setData(ClipboardData(text: text));
     return true;
@@ -522,8 +485,14 @@ Future<bool> _copyText(String text) async {
   }
 }
 
-Future<void> copyTranslation(BuildContext context, String text) async {
-  final success = await _copyText(text);
+/// Copies [text], unless the mouse selected some other.
+Future<void> copyText(BuildContext context, String text) async {
+  final selected = primaryFocus?.context
+      ?.findAncestorStateOfType<EditableTextState>();
+  if (selected?.textEditingValue.selection.isCollapsed == false) {
+    return selected!.copySelection(SelectionChangedCause.keyboard);
+  }
+  final success = await _copy(text);
   if (!context.mounted) return;
   final l10n = AppLocalizations.of(context);
   ScaffoldMessenger.of(context)
@@ -547,8 +516,8 @@ class _CopyButtonState extends State<CopyButton> {
   bool? _copySucceeded;
   final _copyStatusKey = GlobalKey();
 
-  Future<void> _copy() async {
-    final succeeded = await _copyText(widget.text);
+  Future<void> _press() async {
+    final succeeded = await _copy(widget.text);
     if (!mounted) return;
     setState(() => _copySucceeded = succeeded);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -570,13 +539,13 @@ class _CopyButtonState extends State<CopyButton> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        keyTooltip(
+        desktopTooltip(
           l10n.copy,
-          'Ctrl+C',
-          OutlinedButton.icon(
+          keys: 'Ctrl+C',
+          child: OutlinedButton.icon(
             icon: const Icon(Icons.copy),
             label: Text(l10n.copy),
-            onPressed: _copy,
+            onPressed: _press,
           ),
         ),
         if (_copySucceeded != null) ...[

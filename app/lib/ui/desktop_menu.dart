@@ -5,6 +5,7 @@ import 'keyboard.dart';
 Widget desktopMenu<T>({
   GlobalKey<PopupMenuButtonState<T>>? key,
   required String tooltip,
+  String? keys,
   required Widget child,
   required List<DesktopMenuItem<T>> items,
   required ValueChanged<T> onSelected,
@@ -18,6 +19,7 @@ Widget desktopMenu<T>({
   onSelected: onSelected,
   child: desktopTooltip(
     tooltip,
+    keys: keys,
     child: Builder(
       builder: (context) =>
           FocusOutline(focused: Focus.of(context).hasFocus, child: child),

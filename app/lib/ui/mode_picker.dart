@@ -48,10 +48,8 @@ class ModePicker<T> extends StatelessWidget {
       if (isLinuxDesktop) {
         if (box.maxWidth < widths(context).expanded) {
           return desktopMenu<T>(
-            tooltip: withKeys(
-              '$title: ${labels[mode]}',
-              'Alt+1 / Alt+2 / Alt+3',
-            ),
+            tooltip: '$title: ${labels[mode]}',
+            keys: 'Alt+1 / Alt+2 / Alt+3',
             onSelected: onChanged,
             items: [
               for (final (index, entry) in labels.entries.indexed)

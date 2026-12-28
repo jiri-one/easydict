@@ -133,10 +133,8 @@ PreferredSizeWidget pageHeader(
       leading: title == null
           ? null
           : desktopTooltip(
-              withKeys(
-                MaterialLocalizations.of(context).backButtonTooltip,
-                'Esc / Alt+← / Ctrl+W',
-              ),
+              MaterialLocalizations.of(context).backButtonTooltip,
+              keys: 'Esc / Alt+← / Ctrl+W',
               child: IconButton(
                 autofocus: back != null,
                 focusNode: back,
@@ -318,11 +316,17 @@ class LinuxHeaderBar extends StatelessWidget {
     final maximized =
         context.dependOnInheritedWidgetOfExactType<_WindowState>()?.maximized ??
         false;
-    Widget button(IconData icon, String label, VoidCallback action) => SizedBox(
+    Widget button(
+      IconData icon,
+      String label,
+      VoidCallback action, {
+      String? keys,
+    }) => SizedBox(
       width: width,
       height: _headerHeight(context) - 8,
       child: desktopTooltip(
         label,
+        keys: keys,
         child: IconButton(
           icon: Icon(icon, size: headerIconSize(context, 18)),
           onPressed: action,
@@ -348,8 +352,9 @@ class LinuxHeaderBar extends StatelessWidget {
                 ),
           button(
             Icons.close,
-            withKeys(l10n.closeWindow, 'Ctrl+Q'),
+            l10n.closeWindow,
             windowManager.close,
+            keys: 'Ctrl+Q',
           ),
         ],
       ),
@@ -385,7 +390,8 @@ class _Tabs extends StatelessWidget {
     Widget tab(String label, double width, bool selected) => Expanded(
       flex: narrow ? 1 : width.toInt(),
       child: desktopTooltip(
-        withKeys(label, 'Alt+T / Ctrl+Page Up / Ctrl+Page Down'),
+        label,
+        keys: 'Alt+T / Ctrl+Page Up / Ctrl+Page Down',
         child: Semantics(
           selected: selected,
           child: TextButton(

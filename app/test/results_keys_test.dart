@@ -310,8 +310,8 @@ void main() {
         expectSearch('word 0');
         expect(dictionary.lastLanguage, Language.eng);
         for (final action in [
-          LogicalKeyboardKey.digit1,
           LogicalKeyboardKey.digit2,
+          LogicalKeyboardKey.digit1,
           LogicalKeyboardKey.digit3,
           keyL,
         ]) {

@@ -43,10 +43,14 @@ class SpeechButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return IconButton(
-      tooltip: withKeys(l10n.speak, keys),
-      icon: const Icon(Icons.volume_up_outlined),
-      onPressed: () => speakWord(context, text, language),
+    return desktopTooltip(
+      l10n.speak,
+      keys: keys,
+      child: IconButton(
+        tooltip: isLinuxDesktop ? null : l10n.speak,
+        icon: const Icon(Icons.volume_up_outlined),
+        onPressed: () => speakWord(context, text, language),
+      ),
     );
   }
 }

@@ -78,9 +78,6 @@ ThemeData appTheme(Brightness brightness, {String? fontFamily}) {
             ),
           )
         : null,
-    tooltipTheme: isLinuxDesktop
-        ? const TooltipThemeData(waitDuration: Duration(milliseconds: 500))
-        : null,
     inputDecorationTheme: isLinuxDesktop
         ? const InputDecorationThemeData(hintFadeDuration: Duration.zero)
         : null,

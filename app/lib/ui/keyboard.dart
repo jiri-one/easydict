@@ -11,9 +11,6 @@ bool get editingText =>
     primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() !=
     null;
 
-String withKeys(String label, String keys) =>
-    isLinuxDesktop ? '$label ($keys)' : label;
-
 /// Two rings, because the outer one disappears on a filled control.
 class FocusOutline extends StatelessWidget {
   const FocusOutline({
@@ -88,37 +85,42 @@ Widget focusAround(Widget child) {
   );
 }
 
-Widget desktopTooltip(String message, {required Widget child}) => RawTooltip(
-  semanticsTooltip: message,
-  hoverDelay: const Duration(milliseconds: 500),
-  animationStyle: AnimationStyle.noAnimation,
-  ignorePointer: true,
-  positionDelegate: (details) => positionDependentBox(
-    size: details.overlaySize,
-    childSize: details.tooltipSize,
-    target: details.target,
-    verticalOffset: details.targetSize.height / 2 + 5,
-    preferBelow: true,
-  ),
-  tooltipBuilder: (context, _) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      margin: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.onSurface,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        message,
-        style: theme.textTheme.bodyMedium!.copyWith(
-          color: theme.colorScheme.surface,
+/// [Tooltip] can't appear without animation.
+Widget desktopTooltip(String label, {String? keys, required Widget child}) {
+  if (!isLinuxDesktop) return child;
+  final message = keys == null ? label : '$label ($keys)';
+  return RawTooltip(
+    semanticsTooltip: message,
+    hoverDelay: const Duration(milliseconds: 500),
+    animationStyle: AnimationStyle.noAnimation,
+    ignorePointer: true,
+    positionDelegate: (details) => positionDependentBox(
+      size: details.overlaySize,
+      childSize: details.tooltipSize,
+      target: details.target,
+      verticalOffset: details.targetSize.height / 2 + 5,
+      preferBelow: true,
+    ),
+    tooltipBuilder: (context, _) {
+      final theme = Theme.of(context);
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        margin: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.onSurface,
+          borderRadius: BorderRadius.circular(4),
         ),
-      ),
-    );
-  },
-  child: child,
-);
+        child: Text(
+          message,
+          style: theme.textTheme.bodyMedium!.copyWith(
+            color: theme.colorScheme.surface,
+          ),
+        ),
+      );
+    },
+    child: child,
+  );
+}
 
 Widget segmentLabel(String label, {String? keys}) {
   final text = Text(label, textAlign: TextAlign.center);
@@ -132,7 +134,5 @@ Widget segmentLabel(String label, {String? keys}) {
       ),
     ),
   );
-  return keys == null
-      ? child
-      : desktopTooltip(withKeys(label, keys), child: child);
+  return keys == null ? child : desktopTooltip(label, keys: keys, child: child);
 }

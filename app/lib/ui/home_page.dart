@@ -234,27 +234,16 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _searchChanged() {
-    if (_resultsFocus.hasFocus &&
-        !_showTranslator &&
-        ModalRoute.of(context)?.isCurrent != false) {
-      _focusSearch();
-    }
+    if (_resultsFocus.hasFocus) _focusSearch();
     if (_enterResults && !_search.pending) _focusResults();
   }
 
   Future<void> _focusResults() async {
     _enterResults = _search.pending;
     if (_enterResults) return;
-    final query = _search.query;
     // The answer can arrive before the list rebuilds.
     await WidgetsBinding.instance.endOfFrame;
-    if (!mounted ||
-        !_focus.hasPrimaryFocus ||
-        _showTranslator ||
-        _search.query != query ||
-        ModalRoute.of(context)?.isCurrent == false) {
-      return;
-    }
+    if (!mounted || !_focus.hasPrimaryFocus || _search.pending) return;
     if (!_search.result.isEmpty) {
       _results.currentState?.focusFirst();
       return;
@@ -263,41 +252,6 @@ class _HomePageState extends State<HomePage> {
     if (first != null) {
       FocusTraversalPolicy.defaultTraversalRequestFocusCallback(first);
     }
-  }
-
-  KeyEventResult _resultsKey(FocusNode focus, KeyEvent event) {
-    final keyboard = HardwareKeyboard.instance;
-    if (event is KeyUpEvent ||
-        keyboard.isControlPressed ||
-        keyboard.isShiftPressed ||
-        keyboard.isMetaPressed) {
-      return KeyEventResult.ignored;
-    }
-    final key = event.logicalKey;
-    if (keyboard.isAltPressed) {
-      if (const [
-        LogicalKeyboardKey.digit1,
-        LogicalKeyboardKey.digit2,
-        LogicalKeyboardKey.digit3,
-      ].contains(key)) {
-        _focusSearch();
-      }
-      return KeyEventResult.ignored;
-    }
-    if (!_search.result.isEmpty ||
-        (key != LogicalKeyboardKey.arrowUp &&
-            key != LogicalKeyboardKey.arrowDown)) {
-      return KeyEventResult.ignored;
-    }
-    final buttons = focus.traversalDescendants.toList();
-    final index = buttons.indexWhere((node) => node.hasFocus);
-    final next = index + (key == LogicalKeyboardKey.arrowUp ? -1 : 1);
-    if (next < 0) {
-      _focusSearch();
-    } else if (next < buttons.length) {
-      FocusTraversalPolicy.defaultTraversalRequestFocusCallback(buttons[next]);
-    }
-    return KeyEventResult.handled;
   }
 
   @override
@@ -317,7 +271,8 @@ class _HomePageState extends State<HomePage> {
     final menu = isLinuxDesktop
         ? desktopMenu<VoidCallback>(
             key: _menu,
-            tooltip: withKeys(l10n.menu, 'F10'),
+            tooltip: l10n.menu,
+            keys: 'F10',
             onSelected: (action) => action(),
             items: [
               DesktopMenuItem(
@@ -375,27 +330,17 @@ class _HomePageState extends State<HomePage> {
       },
       child: CallbackShortcuts(
         bindings: {
-          SingleActivator(
-            LogicalKeyboardKey.escape,
-            includeRepeats: !isLinuxDesktop,
-          ): _showTranslator
+          const SingleActivator(LogicalKeyboardKey.escape): _showTranslator
               ? _escape
               : () => isLinuxDesktop && _returnOnEscape ? _back() : _clear(),
-          if (isLinuxDesktop && !_showTranslator)
-            const SingleActivator(
-              LogicalKeyboardKey.keyP,
-              alt: true,
-              includeRepeats: false,
-            ): () =>
-                _results.currentState?.speakHeadword(),
           if (_showTranslator && _isDesktop)
             const SingleActivator(LogicalKeyboardKey.enter, control: true):
                 translator!.translate,
           if (!_showTranslator) ...{
             const SingleActivator(LogicalKeyboardKey.keyF, control: true):
-                _focus.requestFocus,
+                _focusSearch,
             const SingleActivator(LogicalKeyboardKey.keyL, control: true):
-                _focus.requestFocus,
+                _focusSearch,
           },
           if (isLinuxDesktop) ...{
             if (translator != null) ...{
@@ -434,9 +379,12 @@ class _HomePageState extends State<HomePage> {
                   _search.mode = SearchMode.values[index];
                 }
               },
-            if (!_showTranslator)
+            if (!_showTranslator) ...{
               const PressOnce(LogicalKeyboardKey.keyL, alt: true): () =>
                   _search.language = _search.language.other,
+              const PressOnce(LogicalKeyboardKey.keyP, alt: true): () =>
+                  _results.currentState?.speakHeadword(),
+            },
           },
         },
         child: FocusScope(
@@ -555,11 +503,7 @@ class _HomePageState extends State<HomePage> {
               : null,
         ),
         Expanded(
-          child: Focus(
-            focusNode: _resultsFocus,
-            onKeyEvent: isLinuxDesktop ? _resultsKey : null,
-            child: _body(l10n),
-          ),
+          child: Focus(focusNode: _resultsFocus, child: _body(l10n)),
         ),
       ],
     ),
@@ -577,7 +521,8 @@ class _HomePageState extends State<HomePage> {
     );
     if (isLinuxDesktop) {
       return desktopTooltip(
-        withKeys(tooltip, 'Alt+L'),
+        tooltip,
+        keys: 'Alt+L',
         child: IconButton(
           style: linuxHeaderButtonStyle(context),
           onPressed: switchLanguage,
@@ -625,7 +570,6 @@ class _HomePageState extends State<HomePage> {
         _enterResults = false;
         _search.query = text;
       },
-      onEditingComplete: isLinuxDesktop ? _focusResults : null,
       decoration: InputDecoration(
         hintText: l10n.searchHint,
         prefixIcon: const Icon(Icons.search),
@@ -633,10 +577,14 @@ class _HomePageState extends State<HomePage> {
           listenable: _text,
           builder: (context, _) => _text.text.isEmpty
               ? const SizedBox.shrink()
-              : IconButton(
-                  tooltip: withKeys(l10n.clear, 'Esc'),
-                  icon: const Icon(Icons.clear),
-                  onPressed: _clear,
+              : desktopTooltip(
+                  l10n.clear,
+                  keys: 'Esc',
+                  child: IconButton(
+                    tooltip: isLinuxDesktop ? null : l10n.clear,
+                    icon: const Icon(Icons.clear),
+                    onPressed: _clear,
+                  ),
                 ),
         ),
         border: const OutlineInputBorder(
@@ -646,22 +594,14 @@ class _HomePageState extends State<HomePage> {
       ),
     );
     if (!isLinuxDesktop) return field;
-    return Focus(
-      canRequestFocus: false,
-      onKeyEvent: (_, event) {
-        final keyboard = HardwareKeyboard.instance;
-        if (!_focus.hasPrimaryFocus ||
-            keyboard.isAltPressed ||
-            keyboard.isShiftPressed ||
-            keyboard.isControlPressed ||
-            keyboard.isMetaPressed ||
-            event is KeyUpEvent ||
-            (event.logicalKey != LogicalKeyboardKey.arrowDown &&
-                event.logicalKey != LogicalKeyboardKey.enter)) {
-          return KeyEventResult.ignored;
-        }
-        if (event is KeyDownEvent) _focusResults();
-        return KeyEventResult.handled;
+    return CallbackShortcuts(
+      bindings: {
+        for (final key in const [
+          LogicalKeyboardKey.arrowDown,
+          LogicalKeyboardKey.enter,
+          LogicalKeyboardKey.numpadEnter,
+        ])
+          SingleActivator(key): _focusResults,
       },
       child: field,
     );
@@ -672,13 +612,7 @@ class _HomePageState extends State<HomePage> {
       return Center(child: Text(l10n.searchError));
     }
     if (_search.query.trim().isEmpty) {
-      final page = _FrontPage(entryCount: widget.dictionary.entryCount);
-      if (!isLinuxDesktop) return page;
-      return ListenableBuilder(
-        listenable: _resultsFocus,
-        builder: (_, _) =>
-            FocusOutline(focused: _resultsFocus.hasFocus, child: page),
-      );
+      return focusAround(_FrontPage(entryCount: widget.dictionary.entryCount));
     }
     // No result yet: with the copy of the dictionary still on its way, "nothing
     // found" would stay there for seconds.
