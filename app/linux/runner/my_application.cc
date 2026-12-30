@@ -83,6 +83,16 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
+// window_manager drops Flutter's own handler, and GTK would then destroy the
+// view while the engine still draws into it.
+static gboolean window_closed(GtkWidget* window, GdkEvent*,
+                              gpointer application) {
+  // Quitting may wait for the clipboard manager.
+  gtk_widget_hide(window);
+  g_application_quit(G_APPLICATION(application));
+  return TRUE;
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
@@ -115,6 +125,9 @@ static void my_application_activate(GApplication* application) {
 
   register_desktop_font(view);
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+  // The plugin's own handler may still refuse to close.
+  g_signal_connect_after(window, "delete-event", G_CALLBACK(window_closed),
+                         application);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
