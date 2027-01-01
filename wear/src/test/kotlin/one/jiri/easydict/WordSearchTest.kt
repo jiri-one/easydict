@@ -75,9 +75,18 @@ class WordSearchTest {
             "INSERT INTO entries (eng,cze,eng_key,cze_key,eng_rank,cze_rank) VALUES " +
                 "('house','dům','house','dum',1,500)," +
                 "('home','domů','home','domu',1,500)," +
-                "('master','pán','master','pan',1,400)",
-            "INSERT INTO words SELECT 1, cze_key, id FROM entries WHERE cze IN ('dům','domů','pán')",
-            "INSERT INTO cs_forms_wiktionary VALUES ('domu','domu','dům'),('pani','páni','pan'),('pani','páni','pán')",
+                "('master','pán','master','pan',1,400)," +
+                "('sew','šít','sew','sit',1,400)," +
+                "('net','síť','net','sit',1,500)," +
+                "('seen','viděn','seen','viden',1,100)," +
+                "('see','vidět','see','videt',1,500)," +
+                "('Vienna','Vídeň','vienna','viden',1,300)," +
+                "('costly','draze','costly','draze',1,300)," +
+                "('dear','draho','dear','draho',1,200)",
+            "INSERT OR IGNORE INTO words SELECT 1, cze_key, id FROM entries WHERE instr(cze, ' ') = 0",
+            "INSERT INTO cs_forms_wiktionary VALUES " +
+                "('domu','domu','dům'),('pani','páni','pan'),('pani','páni','pán'),('sit','šit','šít')," +
+                "('viden','viděn','vidět'),('draze','dráže','draze'),('draze','dráže','draho')",
         )
         fun answer(word: String, language: Language = CZECH) =
             search.answers(listOf(word), language).single().let { it.title to it.translations }
@@ -85,6 +94,11 @@ class WordSearchTest {
         assertEquals("být" to listOf("be"), answer("Být"))
         assertEquals("domu → dům" to listOf("house"), answer("domu"))
         assertEquals("páni → pan, pán" to listOf("Mr", "Mr.", "master"), answer("páni"))
+        assertEquals("šít" to listOf("sew"), answer("šit"))
+        assertEquals("šít" to listOf("sew", "net"), answer("sit"))
+        assertEquals("Vídeň" to listOf("Vienna"), answer("Vídeň"))
+        assertEquals("viděn → vidět" to listOf("seen", "see"), answer("viděn"))
+        assertEquals("dráže → draze, draho" to listOf("costly", "dear"), answer("dráže"))
         assertEquals("resume" to listOf("obnovit", "životopis"), answer("resume", ENGLISH))
         assertEquals(listOf("byt", "být"), search.suggestions("byt").map { it.title })
     }
@@ -130,6 +144,7 @@ class WordSearchTest {
             "INSERT INTO words SELECT 0, 'psa', id FROM entries WHERE eng = 'PSA'",
         )
         assertEquals(listOf("PSA", "psa → pes"), search.suggestions("psa").map { it.title })
+        assertEquals("didn't → do, did", search.suggestions("didn’t").single().title)
     }
 
     @Test

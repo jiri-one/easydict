@@ -29,11 +29,14 @@ class WordSearch(private val reader: SqlReader) {
         val language = Language.entries.first { it.iso == result.getString("from") }
         val text = Normalizer.normalize(result.getString("text"), Normalizer.Form.NFC)
         val key = dictionary.fold(text)
-        val baseForms = result.getJSONArray("baseForms").strings()
         val groups = result.getJSONArray("groups").objects().associateBy { it.getString("headword") }
         val best = groups.keys.firstOrNull() ?: return null
-        // Czech "most" is not "mošt", but "zena" can only be "žena": the search puts another spelling first only then.
-        val anySpelling = language == Language.ENGLISH || dictionary.fold(best) == key && !best.equals(text, ignoreCase = true)
+        val isHeadword = groups.keys.any { it.equals(text, ignoreCase = true) }
+        val isForm = language == Language.ENGLISH || isCzechForm(text.lowercase(), key)
+        // Czech "most" is not "mošt", but "zena" can only be "žena".
+        val anySpelling = language == Language.ENGLISH || !isHeadword && !isForm && dictionary.fold(best) == key
+        // The search takes the base forms of "viděn" for "Vídeň", which has none of its own.
+        val baseForms = if (isHeadword && !isForm) emptyList() else result.getJSONArray("baseForms").strings()
         fun spelling(word: String) = if (anySpelling) dictionary.fold(word) else word.lowercase()
         val spellings = (baseForms + text).map(::spelling)
         val matches = groups.filterKeys { spelling(it) in spellings }
@@ -47,7 +50,8 @@ class WordSearch(private val reader: SqlReader) {
         }.distinct().sortedBy(matches.keys::indexOf)
         val headword = when {
             guess in matches -> guess
-            phrase || dictionary.fold(first) == key -> first
+            // But "dráže" is a form of both "draze" and "draho".
+            phrase || dictionary.fold(first) == key && (bases.size == 1 || first !in bases) -> first
             bases.all { it.first().isUpperCase() } -> text.lowercase().replaceFirstChar { it.uppercase() }
             else -> text.lowercase()
         }
@@ -58,6 +62,12 @@ class WordSearch(private val reader: SqlReader) {
         if (translations.isEmpty()) return null
         return Answer(word, language, title, translations)
     }
+
+    private fun isCzechForm(word: String, key: String) = reader.select(
+        "SELECT 1 FROM cs_forms_hunspell WHERE form_key = ? AND form = ? UNION " +
+            "SELECT 1 FROM cs_forms_wiktionary WHERE form_key = ? AND form = ?",
+        key, word, key, word,
+    ) {}.isNotEmpty()
 
     private fun JSONObject.translations(language: Language): List<String> {
         val irregular = NOTE_LABELS.getValue("[neprav.]").second
@@ -74,7 +84,7 @@ class WordSearch(private val reader: SqlReader) {
         if (query.isBlank()) return emptyList()
         val key = dictionary.fold(query)
         // Without diacritics the Czech "mám" would also be a form of "mom".
-        val languages = if (query.all { it.code < 0x80 }) Language.entries else listOf(Language.CZECH)
+        val languages = if (query.none { it.isLetter() && it.code >= 0x80 }) Language.entries else listOf(Language.CZECH)
         val exact = languages.mapNotNull { lookup(query, it, phrases = false) }
             .sortedBy { it.title != it.headword }
             .distinctBy { it.language }
