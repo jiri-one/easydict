@@ -167,18 +167,18 @@ class ScreensTest(private val language: String, private val size: Int, private v
     }
 
     @Test
-    fun message() = check("message") { MessageScreen(stringResource(R.string.not_recognised), {}, {}) }
+    fun message() = check("message") { MessageScreen(stringResource(R.string.not_recognised), {}, {}, {}) }
 
     @Test
     fun messageLong() =
-        check("message_long") { MessageScreen(stringResource(R.string.not_found, "where is the nearest station"), {}, {}) }
+        check("message_long") { MessageScreen(stringResource(R.string.not_found, "where is the nearest station"), {}, {}, {}) }
 
     @Test
     fun otherMessages() {
         val messages =
             listOf(R.string.dictation_needs_internet, R.string.no_dictation, R.string.no_dictionary)
         var shown by mutableIntStateOf(messages.first())
-        compose.setContent { Watch { MessageScreen(stringResource(shown), {}, {}) } }
+        compose.setContent { Watch { MessageScreen(stringResource(shown), {}, {}, {}) } }
         for (message in messages) {
             shown = message
             compose.waitForIdle()

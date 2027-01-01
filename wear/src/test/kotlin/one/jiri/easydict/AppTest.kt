@@ -134,6 +134,15 @@ class AppTest {
 
     private fun say(vararg guesses: String) = hear(guesses.toList())
 
+    /** The last letters come together with Done. */
+    private fun confirm(text: String) {
+        val field = compose.onNode(hasSetTextAction()).fetchSemanticsNode().config
+        compose.runOnUiThread {
+            assertTrue(field[SemanticsActions.SetText].action!!(AnnotatedString(text)))
+            assertTrue(field[SemanticsActions.OnImeAction].action!!())
+        }
+    }
+
     private fun back() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
 
     private fun setOnline(online: Boolean) =
@@ -226,22 +235,52 @@ class AppTest {
         waitFor("No entry for “qqqq”")
         assertEquals(listOf(CZECH, CZECH, CZECH, ENGLISH, CZECH), asked)
         assertEquals(List(5) { HapticFeedbackType.Reject }, vibrations)
+    }
+
+    @Test
+    fun anUnknownTypedWordIsFeltOnlyWhenConfirmed() {
+        compose.setContent { Watch() }
         tap("Type")
-        waitFor("Type a word")
-        compose.onNode(hasSetTextAction()).performTextInput("qqqq")
-        waitFor("No entry for “qqqq”")
-        assertEquals(5, vibrations.size)
-        compose.onNode(hasSetTextAction()).performImeAction()
-        compose.waitUntil { vibrations.size == 6 }
-        compose.onNode(hasSetTextAction()).performTextInput("q")
-        waitFor("No entry for “qqqqq”")
-        assertEquals(6, vibrations.size)
-        val field = compose.onNode(hasSetTextAction()).fetchSemanticsNode().config
-        compose.runOnUiThread {
-            assertTrue(field[SemanticsActions.SetText].action!!(AnnotatedString("qqqqqq")))
-            assertTrue(field[SemanticsActions.OnImeAction].action!!())
+        confirm("psa")
+        waitFor("psa → pes")
+        val field = compose.onNode(hasSetTextAction())
+        field.performTextInput("qqqq")
+        waitFor("No entry for")
+        assertEquals(0, vibrations.size)
+        repeat(2) { before ->
+            field.performImeAction()
+            compose.waitUntil { vibrations.size == before + 1 }
         }
-        compose.waitUntil { vibrations.size == 7 }
+        field.performTextInput("q")
+        compose.waitForIdle()
+        assertEquals(2, vibrations.size)
+        confirm("qqqq")
+        compose.waitUntil { vibrations.size == 3 }
+    }
+
+    @Test
+    fun aFailureFoundAfterTheSystemStoppedTheAppIsFeltOnce() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { Watch() }
+        tap("English")
+        // The dictionary cannot answer while the test holds its lock.
+        synchronized(Words) {
+            say("qqqq")
+            restoration.emulateSavedInstanceStateRestore()
+        }
+        waitFor("No entry for “qqqq”")
+        restoration.emulateSavedInstanceStateRestore()
+        waitFor("No entry for “qqqq”")
+        assertEquals(1, vibrations.size)
+        tap("Type")
+        synchronized(Words) {
+            confirm("qqqqq")
+            restoration.emulateSavedInstanceStateRestore()
+        }
+        waitFor("No entry for “qqqqq”")
+        restoration.emulateSavedInstanceStateRestore()
+        waitFor("No entry for “qqqqq”")
+        assertEquals(2, vibrations.size)
     }
 
     @Test

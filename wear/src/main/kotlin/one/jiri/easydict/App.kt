@@ -49,15 +49,15 @@ private sealed interface Page : Serializable {
 @Composable
 fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val recent = remember { Recent(context) }
     val speaker = remember { Speaker(context) }
     var page by rememberSaveable { mutableStateOf<Page>(Page.Start) }
-    // Its failure was already felt before the system stopped the app.
-    val restored = remember { page }
     var language by rememberSaveable { mutableStateOf(Language.ENGLISH) }
     var typed by rememberSaveable { mutableStateOf("") }
-    // Inside key(page) it would be lost, because a restored page is another object.
+    // Inside key(page) these would be lost, because a restored page is another object.
     var chosen by rememberSaveable(page) { mutableStateOf("") }
+    var felt by rememberSaveable(page) { mutableStateOf(false) }
     var ready by remember { mutableStateOf(false) }
 
     val dictation = rememberLauncherForActivityResult(Dictation()) { guesses ->
@@ -94,6 +94,11 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
         page = Page.Typing
     }
 
+    fun feelOnce() {
+        if (!felt) haptics.performHapticFeedback(HapticFeedbackType.Reject)
+        felt = true
+    }
+
     DisposableEffect(speaker) { onDispose(speaker::close) }
     // The first start copies the dictionary, so it begins before anything is asked.
     ask(Unit) {}
@@ -127,14 +132,14 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
 
             is Page.Word -> {
                 val again = if (current.typed) ::type else ({ listen(current.language) })
-                WordPage(current, current === restored, chosen, ambient, recent, speaker, again, ::type) {
+                WordPage(current, chosen, ambient, recent, speaker, ::feelOnce, again, ::type) {
                     speaker.stop()
                     chosen = it
                 }
             }
 
             is Page.Problem ->
-                MessageScreen(stringResource(current.message), { listen(current.language) }, ::type, current === restored)
+                MessageScreen(stringResource(current.message), ::feelOnce, { listen(current.language) }, ::type)
         }
     }
 }
@@ -142,11 +147,11 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
 @Composable
 private fun WordPage(
     page: Page.Word,
-    felt: Boolean,
     chosen: String,
     ambient: Boolean,
     recent: Recent,
     speaker: Speaker,
+    onFailure: () -> Unit,
     onAgain: () -> Unit,
     onType: () -> Unit,
     onChoose: (String) -> Unit,
@@ -171,8 +176,8 @@ private fun WordPage(
     LaunchedEffect(answer) { if (answer != null) recent.add(answer) }
     when {
         result == null -> PreparingScreen { Words.progress(context) }
-        answers == null -> MessageScreen(stringResource(R.string.no_dictionary), onAgain, onType, felt)
-        answer == null -> MessageScreen(stringResource(R.string.not_found, page.guesses.first()), onAgain, onType, felt)
+        answers == null -> MessageScreen(stringResource(R.string.no_dictionary), onFailure, onAgain, onType)
+        answer == null -> MessageScreen(stringResource(R.string.not_found, page.guesses.first()), onFailure, onAgain, onType)
         else -> key(answer) {
             val icon = if (page.typed) R.drawable.ic_keyboard else R.drawable.ic_mic
             AnswerScreen(answers, ambient, icon, onAgain, ::read) {

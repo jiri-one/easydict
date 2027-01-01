@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,7 +50,7 @@ fun TypingScreen(
     val list = rememberTransformingLazyColumnState()
     val field = remember { FocusRequester() }
     val haptics = LocalHapticFeedback.current
-    var confirmed by remember { mutableStateOf(false) }
+    var confirmed by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (text.isEmpty()) field.requestFocus() }
     LaunchedEffect(confirmed, problem) {
         if (confirmed && problem != null) {
