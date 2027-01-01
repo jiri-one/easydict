@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,14 +51,17 @@ fun TypingScreen(
     val list = rememberTransformingLazyColumnState()
     val field = remember { FocusRequester() }
     val haptics = LocalHapticFeedback.current
-    var confirmed by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { if (typed.text.isEmpty()) field.requestFocus() }
-    LaunchedEffect(confirmed, problem) {
-        if (problem != null && confirmed == typed.text.toString()) {
-            haptics.performHapticFeedback(HapticFeedbackType.Reject)
-            confirmed = null
-        }
+    val text = typed.text.toString()
+    // Letters sent in one batch with Done come after it, so the confirmed text is read with the next frame.
+    var done by rememberSaveable { mutableStateOf(false) }
+    var confirmed by rememberSaveable { mutableStateOf("") }
+    val awaited = (done || confirmed == text) && text.isNotEmpty()
+    SideEffect {
+        if (awaited && problem != null) haptics.performHapticFeedback(HapticFeedbackType.Reject)
+        confirmed = if (awaited && problem == null) text else ""
+        done = false
     }
+    LaunchedEffect(Unit) { if (typed.text.isEmpty()) field.requestFocus() }
     ScreenScaffold(list, contentPadding = PaddingValues(top = clockHeight() + 4.dp)) { padding ->
         TransformingLazyColumn(state = list, contentPadding = padding) {
             item {
@@ -68,7 +72,7 @@ fun TypingScreen(
                     keyboardOptions =
                         KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                     onKeyboardAction = { closeKeyboard ->
-                        confirmed = typed.text.toString()
+                        done = true
                         closeKeyboard()
                     },
                     lineLimits = TextFieldLineLimits.SingleLine,

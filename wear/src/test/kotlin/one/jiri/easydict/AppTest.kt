@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.net.ConnectivityManager
 import android.os.Parcel
 import android.speech.tts.TextToSpeech
+import android.view.inputmethod.EditorInfo
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
@@ -19,7 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
@@ -31,9 +32,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
 import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -46,7 +49,6 @@ import one.jiri.easydict.api.Language.CZECH
 import one.jiri.easydict.api.Language.ENGLISH
 import one.jiri.easydict.ui.WatchTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -140,12 +142,15 @@ class AppTest {
 
     private fun say(vararg guesses: String) = hear(guesses.toList())
 
-    /** The last letters come together with Done. */
-    private fun confirm(text: String) {
-        val field = compose.onNode(hasSetTextAction()).fetchSemanticsNode().config
+    /** The last letters come in one batch with Done, so they reach the field after it. */
+    private fun confirm(letters: String) {
+        val view = (compose.onNode(hasSetTextAction()).fetchSemanticsNode().root as ViewRootForTest).view
         compose.runOnUiThread {
-            assertTrue(field[SemanticsActions.SetText].action!!(AnnotatedString(text)))
-            assertTrue(field[SemanticsActions.OnImeAction].action!!())
+            val keyboard = view.onCreateInputConnection(EditorInfo())!!
+            keyboard.beginBatchEdit()
+            keyboard.commitText(letters, 1)
+            keyboard.performEditorAction(EditorInfo.IME_ACTION_DONE)
+            keyboard.endBatchEdit()
         }
     }
 
@@ -267,19 +272,62 @@ class AppTest {
         tap("Type")
         confirm("psa")
         waitFor("psa → pes")
-        val field = compose.onNode(hasSetTextAction())
-        field.performTextInput("qqqq")
+        confirm("qq")
         waitFor("No entry for")
-        assertEquals(0, vibrations.size)
+        assertEquals(1, vibrations.size)
+        val field = compose.onNode(hasSetTextAction())
+        field.performTextReplacement("psa")
+        waitFor("psa → pes")
+        field.performImeAction()
+        field.performTextInput("qq")
+        waitFor("No entry for")
+        assertEquals(1, vibrations.size)
         repeat(2) { before ->
             field.performImeAction()
-            compose.waitUntil { vibrations.size == before + 1 }
+            compose.waitUntil { vibrations.size == before + 2 }
         }
-        field.performTextInput("q")
-        compose.waitForIdle()
-        assertEquals(2, vibrations.size)
-        confirm("qqqq")
-        compose.waitUntil { vibrations.size == 3 }
+    }
+
+    @Test
+    fun onlyAnEditTakesTheConfirmationBack() {
+        compose.setContent { Watch() }
+        tap("Type")
+        val field = compose.onNode(hasSetTextAction())
+        // The dictionary cannot answer while the test holds its lock.
+        synchronized(Words) {
+            field.performTextInput("psaqq")
+            field.performImeAction()
+            field.performTextReplacement("psa")
+        }
+        waitFor("psa → pes")
+        field.performTextInput("qq")
+        waitFor("No entry for “psaqq”")
+        assertEquals(0, vibrations.size)
+        synchronized(Words) {
+            field.performTextInput("qq")
+            repeat(2) { field.performImeAction() }
+            field.performTextInputSelection(TextRange.Zero)
+        }
+        waitFor("No entry for “psaqqqq”")
+        assertEquals(1, vibrations.size)
+    }
+
+    @Test
+    fun doneInEveryFrameConfirmsNoLaterText() {
+        compose.setContent { Watch() }
+        tap("Type")
+        val field = compose.onNode(hasSetTextAction())
+        field.performTextInput("psa")
+        waitFor("psa → pes")
+        compose.mainClock.autoAdvance = false
+        repeat(5) {
+            field.performImeAction()
+            compose.mainClock.advanceTimeByFrame()
+        }
+        compose.mainClock.autoAdvance = true
+        field.performTextInput("qq")
+        waitFor("No entry for")
+        assertEquals(0, vibrations.size)
     }
 
     @Test
@@ -302,15 +350,20 @@ class AppTest {
         waitFor("No entry for “qqqq”")
         compose.waitUntil { vibrations.size == 2 }
         tap("Type")
+        confirm("qqqq")
+        restart()
+        waitFor("No entry for “qqqq”")
+        restart()
+        waitFor("No entry for “qqqq”")
+        assertEquals(3, vibrations.size)
+        compose.onNode(hasSetTextAction()).performClick()
         synchronized(Words) {
-            confirm("qqqqq")
+            confirm("q")
             compose.waitForIdle()
             restart()
         }
         waitFor("No entry for “qqqqq”")
-        restart()
-        waitFor("No entry for “qqqqq”")
-        assertEquals(3, vibrations.size)
+        assertEquals(4, vibrations.size)
     }
 
     @Test
@@ -404,6 +457,15 @@ class AppTest {
         waitFor("no space for the dictionary")
         tap("Type")
         waitFor("no space for the dictionary")
+        synchronized(Words) {
+            confirm("relucta")
+            compose.waitForIdle()
+            back()
+            restart()
+        }
+        tap("Type")
+        waitFor("no space for the dictionary")
+        assertEquals(1, vibrations.size)
         databases.delete()
         compose.onNode(hasSetTextAction()).performTextInput("relucta")
         waitFor("neochotný")
