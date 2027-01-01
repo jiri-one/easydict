@@ -33,8 +33,9 @@ class WordSearch(private val reader: SqlReader) {
         val best = groups.keys.firstOrNull() ?: return null
         val isHeadword = groups.keys.any { it.equals(text, ignoreCase = true) }
         val isForm = language == Language.ENGLISH || isCzechForm(text.lowercase(), key)
-        // Czech "most" is not "mošt", but "zena" can only be "žena".
-        val anySpelling = language == Language.ENGLISH || !isHeadword && !isForm && dictionary.fold(best) == key
+        // Czech "most" is not "mošt", but "zena" can only be "žena" and "sit" is not the verb list sit/sat/sat.
+        val anySpelling = language == Language.ENGLISH || !isHeadword && !isForm &&
+            (dictionary.fold(best) == key || groups.getValue(best).translations(language).isEmpty())
         // The search takes the base forms of "viděn" for "Vídeň", which has none of its own.
         val baseForms = if (isHeadword && !isForm) emptyList() else result.getJSONArray("baseForms").strings()
         fun spelling(word: String) = if (anySpelling) dictionary.fold(word) else word.lowercase()
@@ -84,7 +85,7 @@ class WordSearch(private val reader: SqlReader) {
         if (query.isBlank()) return emptyList()
         val key = dictionary.fold(query)
         // Without diacritics the Czech "mám" would also be a form of "mom".
-        val languages = if (query.none { it.isLetter() && it.code >= 0x80 }) Language.entries else listOf(Language.CZECH)
+        val languages = if (Normalizer.isNormalized(query, Normalizer.Form.NFD)) Language.entries else listOf(Language.CZECH)
         val exact = languages.mapNotNull { lookup(query, it, phrases = false) }
             .sortedBy { it.title != it.headword }
             .distinctBy { it.language }

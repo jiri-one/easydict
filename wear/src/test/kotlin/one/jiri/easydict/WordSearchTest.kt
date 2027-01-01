@@ -82,8 +82,13 @@ class WordSearchTest {
                 "('see','vidět','see','videt',1,500)," +
                 "('Vienna','Vídeň','vienna','viden',1,300)," +
                 "('costly','draze','costly','draze',1,300)," +
-                "('dear','draho','dear','draho',1,200)",
+                "('dear','draho','dear','draho',1,200)," +
+                "('before','dříve','before','drive',1,300)",
             "INSERT OR IGNORE INTO words SELECT 1, cze_key, id FROM entries WHERE instr(cze, ' ') = 0",
+            "INSERT INTO entries (eng,cze,eng_key,cze_key,eng_rank,cze_rank,notes) VALUES " +
+                "('drive','drive/drove/driven','drive','drive/drove/driven',1,1,'v: [neprav.]')," +
+                "('MHDC','My Hard Drive Crashed','mhdc','my hard drive crashed',1,1,NULL)",
+            "INSERT INTO words SELECT 1, 'drive', id FROM entries WHERE cze LIKE '%drive%'",
             "INSERT INTO cs_forms_wiktionary VALUES " +
                 "('domu','domu','dům'),('pani','páni','pan'),('pani','páni','pán'),('sit','šit','šít')," +
                 "('viden','viděn','vidět'),('draze','dráže','draze'),('draze','dráže','draho')",
@@ -96,6 +101,7 @@ class WordSearchTest {
         assertEquals("páni → pan, pán" to listOf("Mr", "Mr.", "master"), answer("páni"))
         assertEquals("šít" to listOf("sew"), answer("šit"))
         assertEquals("šít" to listOf("sew", "net"), answer("sit"))
+        assertEquals("dříve" to listOf("before"), answer("drive"))
         assertEquals("Vídeň" to listOf("Vienna"), answer("Vídeň"))
         assertEquals("viděn → vidět" to listOf("seen", "see"), answer("viděn"))
         assertEquals("dráže → draze, draho" to listOf("costly", "dear"), answer("dráže"))
@@ -147,7 +153,9 @@ class WordSearchTest {
             "INSERT INTO words SELECT 1, 't', id FROM entries WHERE eng = 'WYTYSYDG'",
         )
         assertEquals(listOf("PSA", "psa → pes"), search.suggestions("psa").map { it.title })
-        assertEquals("didn't → do, did", search.suggestions("didn’t").single().title)
+        for (apostrophe in "'’\u02BC") {
+            assertEquals("didn't → do, did", search.suggestions("didn${apostrophe}t").single().title)
+        }
     }
 
     @Test
