@@ -3,9 +3,9 @@ package one.jiri.easydict
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
-import android.net.Uri
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import androidx.core.net.toUri
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -90,7 +90,7 @@ class Speaker(private val context: Context) {
 
     private suspend fun website(text: String, language: Language): Boolean {
         val query = if (text.codePointCount(0, text.length) > 300) text.take(text.offsetByCodePoints(0, 300)) else text
-        val url = Uri.parse("https://easydict.jiri.one/api/speech").buildUpon()
+        val url = "https://easydict.jiri.one/api/speech".toUri().buildUpon()
             .appendQueryParameter("lang", language.column)
             .appendQueryParameter("q", query)
             .build()

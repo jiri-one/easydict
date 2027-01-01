@@ -1,6 +1,7 @@
 package one.jiri.easydict
 
 import android.content.Context
+import androidx.core.content.edit
 import one.jiri.easydict.api.Language
 import org.json.JSONArray
 import org.json.JSONObject
@@ -35,7 +36,7 @@ class Recent(context: Context) {
                 .put("title", it.title)
                 .put("translations", JSONArray(it.translations))
         })
-        preferences.edit().putString("words", words.toString()).apply()
+        preferences.edit { putString("words", words.toString()) }
     }
 
     private fun Answer.sameWord(other: Answer) = language == other.language && word.equals(other.word, ignoreCase = true)
