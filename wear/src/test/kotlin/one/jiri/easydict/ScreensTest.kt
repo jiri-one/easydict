@@ -2,6 +2,7 @@ package one.jiri.easydict
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -161,11 +162,11 @@ class ScreensTest(private val language: String, private val size: Int, private v
     }
 
     @Test
-    fun typing() = check("typing", list = true) { TypingScreen("relu", listOf(typical, short, long), null, {}, {}) }
+    fun typing() = check("typing", list = true) { TypingScreen(rememberTextFieldState("relu"), listOf(typical, short, long), null, {}) }
 
     @Test
     fun typingNothing() {
-        compose.setContent { Watch { TypingScreen("", emptyList(), null, {}, {}) } }
+        compose.setContent { Watch { TypingScreen(rememberTextFieldState(), emptyList(), null, {}) } }
         assertNothingIsCut()
         val hint = RuntimeEnvironment.getApplication().getString(R.string.type_hint)
         val layouts = mutableListOf<TextLayoutResult>()
@@ -177,7 +178,7 @@ class ScreensTest(private val language: String, private val size: Int, private v
     @Test
     fun typingUnknown() =
         check("typing_unknown") {
-            TypingScreen("relucta", emptyList(), stringResource(R.string.not_found, "relucta"), {}, {})
+            TypingScreen(rememberTextFieldState("relucta"), emptyList(), stringResource(R.string.not_found, "relucta"), {})
         }
 
     @Test

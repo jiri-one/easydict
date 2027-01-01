@@ -7,6 +7,8 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.annotation.StringRes
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -54,7 +56,7 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
     val speaker = remember { Speaker(context) }
     var page by rememberSaveable { mutableStateOf<Page>(Page.Start) }
     var language by rememberSaveable { mutableStateOf(Language.ENGLISH) }
-    var typed by rememberSaveable { mutableStateOf("") }
+    val typed = rememberTextFieldState()
     // Inside key(page) these would be lost, because a restored page is another object.
     var chosen by rememberSaveable { mutableStateOf("") }
     var felt by rememberSaveable { mutableStateOf(false) }
@@ -100,7 +102,7 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
     }
 
     fun type() {
-        typed = ""
+        typed.clearText()
         show(Page.Typing)
     }
 
@@ -128,14 +130,15 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
                 StartScreen(remember { recent.all() }, ::listen, ::type) { show(Page.Word(listOf(it.word), it.language)) }
 
             Page.Typing -> {
-                val result = ask(typed) { it.suggestions(typed) }
+                val text = typed.text.toString()
+                val result = ask(text) { it.suggestions(text) }
                 val suggestions = result?.getOrNull()
                 val problem = when {
                     result?.isFailure == true -> stringResource(R.string.no_dictionary)
-                    typed.isNotBlank() && suggestions?.isEmpty() == true -> stringResource(R.string.not_found, typed.trim())
+                    text.isNotBlank() && suggestions?.isEmpty() == true -> stringResource(R.string.not_found, text.trim())
                     else -> null
                 }
-                TypingScreen(typed, suggestions.orEmpty(), problem, onText = { typed = it }) {
+                TypingScreen(typed, suggestions.orEmpty(), problem) {
                     show(Page.Word(listOf(it.word), it.language, typed = true))
                 }
             }

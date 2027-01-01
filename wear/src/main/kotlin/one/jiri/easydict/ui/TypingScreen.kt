@@ -8,8 +8,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,49 +42,43 @@ import one.jiri.easydict.R
 /** The system keyboard covers the whole screen, the suggestions are seen once it is closed. */
 @Composable
 fun TypingScreen(
-    text: String,
+    typed: TextFieldState,
     suggestions: List<Answer>,
     problem: String?,
-    onText: (String) -> Unit,
     onOpen: (Answer) -> Unit,
 ) {
     val list = rememberTransformingLazyColumnState()
     val field = remember { FocusRequester() }
     val haptics = LocalHapticFeedback.current
-    var confirmed by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) { if (text.isEmpty()) field.requestFocus() }
+    var confirmed by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { if (typed.text.isEmpty()) field.requestFocus() }
     LaunchedEffect(confirmed, problem) {
-        if (confirmed && problem != null) {
+        if (problem != null && confirmed == typed.text.toString()) {
             haptics.performHapticFeedback(HapticFeedbackType.Reject)
-            confirmed = false
+            confirmed = null
         }
     }
     ScreenScaffold(list, contentPadding = PaddingValues(top = clockHeight() + 4.dp)) { padding ->
         TransformingLazyColumn(state = list, contentPadding = padding) {
             item {
                 BasicTextField(
-                    text,
-                    {
-                        // Not remember(text), because the last letters can come together with Done.
-                        confirmed = false
-                        onText(it)
-                    },
+                    typed,
                     Modifier.fillMaxWidth(0.72f).focusRequester(field),
                     textStyle = MaterialTheme.typography.titleLarge.copy(Color.White, textAlign = TextAlign.Center),
                     keyboardOptions =
                         KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions {
-                        confirmed = true
-                        defaultKeyboardAction(ImeAction.Done)
+                    onKeyboardAction = { closeKeyboard ->
+                        confirmed = typed.text.toString()
+                        closeKeyboard()
                     },
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     cursorBrush = SolidColor(Color.White),
-                    decorationBox = { input ->
+                    decorator = { input ->
                         Box(
                             Modifier.border(1.dp, Outline, CircleShape).heightIn(48.dp).padding(horizontal = 16.dp),
                             Alignment.Center,
                         ) {
-                            if (text.isEmpty()) {
+                            if (typed.text.isEmpty()) {
                                 FitText(stringResource(R.string.type_hint), MaterialTheme.typography.bodyLarge, color = Muted)
                             }
                             input()

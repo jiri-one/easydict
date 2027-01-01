@@ -314,6 +314,22 @@ class AppTest {
     }
 
     @Test
+    fun noLetterIsLostWhenTypedFast() {
+        compose.setContent { Watch() }
+        tap("Type")
+        compose.waitForIdle()
+        val field = compose.onNode(hasSetTextAction())
+        compose.mainClock.autoAdvance = false
+        for (letter in "reluctant") {
+            field.performTextInput(letter.toString())
+            compose.mainClock.advanceTimeByFrame()
+        }
+        compose.mainClock.autoAdvance = true
+        field.assertTextEquals("reluctant")
+        waitFor("neochotný")
+    }
+
+    @Test
     fun typingOffersWordsAndBackReturnsToThem() {
         compose.setContent { Watch() }
         tap("Type")
