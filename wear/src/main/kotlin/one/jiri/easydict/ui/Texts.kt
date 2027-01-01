@@ -26,7 +26,7 @@ fun clockHeight() = with(LocalDensity.current) { MaterialTheme.typography.arcMed
 
 /** The always-on display must stay mostly black, so its letters are only outlined. */
 @Composable
-fun TextStyle.outlined() = copy(drawStyle = with(LocalDensity.current) { Stroke(1.dp.toPx()) })
+fun TextStyle.outlined() = copy(drawStyle = with(LocalDensity.current) { Stroke(0.85.dp.toPx()) })
 
 /** Shrinks down to 12 dp instead of being cut off by the round screen. */
 @Composable

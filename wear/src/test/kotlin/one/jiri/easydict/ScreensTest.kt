@@ -7,17 +7,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.graphics.get
+import androidx.core.view.drawToBitmap
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.TimeSource
 import androidx.wear.compose.material3.TimeText
@@ -46,6 +55,7 @@ import org.robolectric.RuntimeEnvironment
 
 private val short = Answer("okap", CZECH, "okap", listOf("gutter", "drainpipe"))
 private val typical = Answer("reluctant", ENGLISH, "reluctant", listOf("neochotný", "zdráhavý", "odporující"))
+private val wide = Answer("zaměstnanec", CZECH, "zaměstnanec", listOf("man", "employee"))
 private val inflected =
     Answer(
         "spolupracovníkům",
@@ -91,6 +101,9 @@ class ScreensTest(private val language: String, private val size: Int, private v
     fun answer() = check("answer") { Answers(typical) }
 
     @Test
+    fun answerWide() = check("answer_wide") { Answers(wide) }
+
+    @Test
     fun answerInflected() = check("answer_inflected", list = true) { Answers(inflected) }
 
     @Test
@@ -104,6 +117,20 @@ class ScreensTest(private val language: String, private val size: Int, private v
 
     @Test
     fun answerOthersEnd() = check("answer_others_end", scrolled = true) { Answers(typical, short, long) }
+
+    @Test
+    fun againShowsOnlyOnceItCanBeHit() {
+        compose.setContent { Watch { Answers(long) } }
+        val again = compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.again))
+        repeat(2) { compose.onRoot().performTouchInput { swipeUp(durationMillis = 100) } }
+        compose.onRoot().performTouchInput { down(center) }
+        again.assertIsDisplayed()
+        while (again.isDisplayed()) {
+            // The library adds 3 dp to each side.
+            again.assertHeightIsAtLeast(42.dp)
+            compose.onRoot().performTouchInput { moveBy(Offset(0f, 2.dp.toPx())) }
+        }
+    }
 
     @Test
     fun typing() = check("typing", list = true) { TypingScreen("relu", listOf(typical, short, long), null, {}, {}) }
@@ -182,6 +209,7 @@ class ScreensTest(private val language: String, private val size: Int, private v
         compose.setContent { Watch(ambient, screen) }
         if (!compose.mainClock.autoAdvance) compose.mainClock.advanceTimeBy(400)
         if (scrolled) compose.onRoot().performTouchInput { swipeUp(durationMillis = 100) } else assertNothingIsCut(list)
+        if (ambient) assertMostlyBlack()
         if (language == "cs") snapshot(name)
     }
 
@@ -191,6 +219,21 @@ class ScreensTest(private val language: String, private val size: Int, private v
             "src/test/screenshots/${name}_$size$font.png",
             RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(applyDeviceCrop = true)),
         )
+    }
+
+    private fun assertMostlyBlack() {
+        val screen = (compose.onRoot().fetchSemanticsNode().root as ViewRootForTest).view.drawToBitmap()
+        val radius = screen.width / 2f
+        var lit = 0
+        var all = 0
+        for (x in 0..<screen.width) {
+            for (y in 0..<screen.height) {
+                if (hypot(x + 0.5f - radius, y + 0.5f - radius) > radius) continue
+                all++
+                if (screen[x, y] and 0xFFFFFF != 0) lit++
+            }
+        }
+        assertTrue("${100f * lit / all} % of the dimmed screen is lit", lit < 0.15f * all)
     }
 
     /** A [list] goes on below the screen, so only its upper half has to be readable at first. */

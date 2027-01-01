@@ -71,7 +71,9 @@ fun AnswerScreen(
         val titleHeight = with(LocalDensity.current) {
             val constraints = Constraints(maxWidth = titleWidth.roundToPx())
             val lines = measurer.measure(answer.title, titleStyle, constraints = constraints).lineCount
-            titleStyle.lineHeight.toDp() * minOf(lines, 2)
+            // A single word shrinks into one line.
+            val most = if (' ' in answer.title) 2 else 1
+            titleStyle.lineHeight.toDp() * minOf(lines, most)
         }
         val left = screen - padding.calculateTopPadding() - padding.calculateBottomPadding() - titleHeight - gap
         val translations = translations(answer, onRead)
@@ -108,7 +110,7 @@ fun AnswerScreen(
 /** The library shows an empty button where there is no room for its label. */
 private fun Modifier.hiddenUntilReadable() = layout { measurable, constraints ->
     val button = measurable.measure(constraints)
-    layout(button.width, button.height) { if (button.height >= 40.dp.roundToPx()) button.place(0, 0) }
+    layout(button.width, button.height) { if (button.height >= 48.dp.roundToPx()) button.place(0, 0) }
 }
 
 private fun translations(answer: Answer, onRead: (String, Language) -> Unit): AnnotatedString = buildAnnotatedString {
