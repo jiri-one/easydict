@@ -35,18 +35,21 @@ class WordSearch(private val reader: SqlReader) {
 
         val kept = if (phrase) groups.entries.take(1) else matches.entries
         val first = kept.first().key
-        val word = when {
+        val headword = when {
+            guess in matches -> guess
             phrase || dictionary.fold(first) == key -> first
             first.first().isUpperCase() -> text.lowercase().replaceFirstChar { it.uppercase() }
             else -> text.lowercase()
         }
+        // Asking for "může" again would lose the other readings of "muze".
+        val word = if (headword == guess || headword.equals(text, ignoreCase = true)) headword else text
         val bases = matches.keys.filter { dictionary.fold(it) != key }.distinctBy(dictionary::fold)
-        val title = if (bases.isEmpty()) word else "$word → ${bases.joinToString()}"
+        val title = if (bases.isEmpty()) headword else "$headword → ${bases.joinToString()}"
         val irregular = NOTE_LABELS.getValue("[neprav.]").second
-        val translations = kept.flatMap { (headword, group) ->
+        val translations = kept.flatMap { (head, group) ->
             group.getJSONArray("entries").objects().mapNotNull { entry ->
                 val translation = entry.getString("text")
-                val list = language.isVerbList(headword, translation)
+                val list = language.isVerbList(head, translation)
                 if (list && irregular in entry.getJSONArray("labels").strings()) null else translation
             }
         }.distinct()
@@ -63,7 +66,7 @@ class WordSearch(private val reader: SqlReader) {
             .thenByDescending { (_, rank) -> rank }
         val prefixes = Language.entries.flatMap { startsWith(key, it) }.sortedWith(order)
         return (listOfNotNull(exact) + prefixes.map { it.first })
-            .distinctBy { it.language to it.word }
+            .distinctBy { it.language to it.title.substringBefore(" → ") }
             .take(20)
     }
 

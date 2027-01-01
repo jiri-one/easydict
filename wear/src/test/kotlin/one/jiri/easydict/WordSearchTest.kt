@@ -64,9 +64,16 @@ class WordSearchTest {
     @Test
     fun usesAPhraseOnlyAsALastResortForDictation() {
         val phrase = Answer("take care of", ENGLISH, "take care of", listOf("starat se o"))
-        assertEquals(listOf(phrase), search.answers(listOf("care"), ENGLISH))
+        assertEquals(listOf(phrase.copy(word = "care")), search.answers(listOf("care"), ENGLISH))
         assertTrue(search.suggestions("care").isEmpty())
         assertEquals(listOf(phrase), search.suggestions("take care of"))
+    }
+
+    @Test
+    fun keepsTheQueryWhenRestoringDiacriticsWouldChangeTheAnswer() {
+        val suggestion = search.suggestions("nove").single()
+        assertEquals(Answer("nove", CZECH, "nově → nový", listOf("newly", "new")), suggestion)
+        assertEquals(listOf(suggestion), search.answers(listOf(suggestion.word), suggestion.language))
     }
 
     @Test
