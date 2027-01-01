@@ -56,18 +56,28 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
     var language by rememberSaveable { mutableStateOf(Language.ENGLISH) }
     var typed by rememberSaveable { mutableStateOf("") }
     // Inside key(page) these would be lost, because a restored page is another object.
-    var chosen by rememberSaveable(page) { mutableStateOf("") }
-    var felt by rememberSaveable(page) { mutableStateOf(false) }
+    var chosen by rememberSaveable { mutableStateOf("") }
+    var felt by rememberSaveable { mutableStateOf(false) }
     var ready by remember { mutableStateOf(false) }
 
+    fun show(next: Page) {
+        if (next === page) return
+        page = next
+        // Not left to rememberSaveable(page), because the system can save the app before the next frame.
+        chosen = ""
+        felt = false
+    }
+
     val dictation = rememberLauncherForActivityResult(Dictation()) { guesses ->
-        page = when {
-            !guesses.isNullOrEmpty() -> Page.Word(guesses, language)
-            // Google can recognise English offline, so closing it says nothing about the network.
-            guesses == null && (language == Language.ENGLISH || isOnline(context)) -> page
-            isOnline(context) -> Page.Problem(R.string.not_recognised, language)
-            else -> Page.Problem(R.string.dictation_needs_internet, language)
-        }
+        show(
+            when {
+                !guesses.isNullOrEmpty() -> Page.Word(guesses, language)
+                // Google can recognise English offline, so closing it says nothing about the network.
+                guesses == null && (language == Language.ENGLISH || isOnline(context)) -> page
+                isOnline(context) -> Page.Problem(R.string.not_recognised, language)
+                else -> Page.Problem(R.string.dictation_needs_internet, language)
+            },
+        )
     }
 
     LifecycleResumeEffect(Unit) {
@@ -85,13 +95,13 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
             dictation.launch(asked)
         } catch (_: ActivityNotFoundException) {
             ready = true
-            page = Page.Problem(R.string.no_dictation, asked)
+            show(Page.Problem(R.string.no_dictation, asked))
         }
     }
 
     fun type() {
         typed = ""
-        page = Page.Typing
+        show(Page.Typing)
     }
 
     fun feelOnce() {
@@ -109,13 +119,13 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
         }
     }
     BackHandler(page != Page.Start) {
-        page = if ((page as? Page.Word)?.typed == true) Page.Typing else Page.Start
+        show(if ((page as? Page.Word)?.typed == true) Page.Typing else Page.Start)
     }
 
     key(page) {
         when (val current = page) {
             Page.Start ->
-                StartScreen(remember { recent.all() }, ::listen, ::type) { page = Page.Word(listOf(it.word), it.language) }
+                StartScreen(remember { recent.all() }, ::listen, ::type) { show(Page.Word(listOf(it.word), it.language)) }
 
             Page.Typing -> {
                 val result = ask(typed) { it.suggestions(typed) }
@@ -126,7 +136,7 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
                     else -> null
                 }
                 TypingScreen(typed, suggestions.orEmpty(), problem, onText = { typed = it }) {
-                    page = Page.Word(listOf(it.word), it.language, typed = true)
+                    show(Page.Word(listOf(it.word), it.language, typed = true))
                 }
             }
 

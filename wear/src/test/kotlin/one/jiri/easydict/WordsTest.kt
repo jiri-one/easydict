@@ -19,8 +19,10 @@ import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 class WordsTest {
+    /** The previous test can still be opening it. */
     @Before
-    fun forgetTheDictionary() = ReflectionHelpers.setStaticField(Words::class.java, "search", null)
+    fun forgetTheDictionary() =
+        synchronized(Words) { ReflectionHelpers.setStaticField(Words::class.java, "search", null) }
 
     @Test
     fun retriesAFailedCopyAndSharesTheOpenedDictionary() {

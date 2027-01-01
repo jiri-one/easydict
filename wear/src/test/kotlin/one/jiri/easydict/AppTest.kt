@@ -2,6 +2,7 @@ package one.jiri.easydict
 
 import android.content.ActivityNotFoundException
 import android.net.ConnectivityManager
+import android.os.Parcel
 import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -12,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -20,7 +23,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -65,6 +67,7 @@ class AppTest {
     private val vibrations = mutableListOf<HapticFeedbackType>()
     private var ambient by mutableStateOf(false)
     private var tile by mutableStateOf<Language?>(null)
+    private var state by mutableStateOf<SaveableStateRegistry?>(SaveableStateRegistry(null) { true })
     private var hasDictation = true
     private var request = 0
 
@@ -89,8 +92,10 @@ class AppTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    /** The previous test can still be opening it. */
     @Before
-    fun forgetTheDictionary() = ReflectionHelpers.setStaticField(Words::class.java, "search", null)
+    fun forgetTheDictionary() =
+        synchronized(Words) { ReflectionHelpers.setStaticField(Words::class.java, "search", null) }
 
     @Before
     fun lookAtTheWatch() {
@@ -106,6 +111,7 @@ class AppTest {
                 }
             }
         CompositionLocalProvider(
+            LocalSaveableStateRegistry provides (state ?: return),
             LocalActivityResultRegistryOwner provides recogniser,
             LocalLifecycleOwner provides screen,
             LocalHapticFeedback provides haptics,
@@ -143,6 +149,20 @@ class AppTest {
         }
     }
 
+    /** Saves the app even before its next frame and through a parcel, which StateRestorationTester cannot. */
+    private fun restart() {
+        val parcel = Parcel.obtain()
+        compose.runOnUiThread {
+            parcel.writeMap(state!!.performSave())
+            state = null
+        }
+        compose.waitForIdle()
+        parcel.setDataPosition(0)
+        val saved = parcel.readHashMap(javaClass.classLoader, String::class.java, List::class.java)
+        state = SaveableStateRegistry(saved) { true }
+        compose.waitForIdle()
+    }
+
     private fun back() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
 
     private fun setOnline(online: Boolean) =
@@ -173,8 +193,7 @@ class AppTest {
     @Test
     fun anotherGuessReplacesTheMisheardWord() {
         ShadowTextToSpeech.addLanguageAvailability(Locale.US)
-        val restoration = StateRestorationTester(compose)
-        restoration.setContent { Watch() }
+        compose.setContent { Watch() }
         tap("English")
         say("led", "pes")
         waitFor("led → lead")
@@ -187,13 +206,19 @@ class AppTest {
         compose.runOnUiThread { voice.onInitListener.onInit(TextToSpeech.SUCCESS) }
         assertEquals(null, voice.lastSpokenText)
         compose.waitUntil { recentWords() == listOf("pes") }
-        restoration.emulateSavedInstanceStateRestore()
+        restart()
         waitFor("dog")
         assertEquals(listOf("pes"), recentWords())
         compose.onRoot().performTouchInput { swipeUp() }
         waitFor("led → lead")
         tap("Again")
-        assertEquals(listOf(ENGLISH, ENGLISH), asked)
+        hear(null)
+        waitFor("dog")
+        tap("Again")
+        assertEquals(listOf(ENGLISH, ENGLISH, ENGLISH), asked)
+        say("led", "pes")
+        restart()
+        compose.waitUntil { recentWords() == listOf("led", "pes") }
     }
 
     @Test
@@ -207,8 +232,7 @@ class AppTest {
     @Test
     fun everyFailureSaysWhy() {
         setOnline(false)
-        val restoration = StateRestorationTester(compose)
-        restoration.setContent { Watch() }
+        compose.setContent { Watch() }
         hasDictation = false
         tap("Czech")
         waitFor("No dictation on this watch")
@@ -223,15 +247,15 @@ class AppTest {
         tap("Again")
         say()
         waitFor("Didn’t catch that")
-        restoration.emulateSavedInstanceStateRestore()
-        waitFor("Didn’t catch that")
         tile = ENGLISH
         compose.waitForIdle()
         hear(null)
+        restart()
+        waitFor("Didn’t catch that")
         tap("Again")
         say("qqqq")
         waitFor("No entry for “qqqq”")
-        restoration.emulateSavedInstanceStateRestore()
+        restart()
         waitFor("No entry for “qqqq”")
         assertEquals(listOf(CZECH, CZECH, CZECH, ENGLISH, CZECH), asked)
         assertEquals(List(5) { HapticFeedbackType.Reject }, vibrations)
@@ -260,27 +284,33 @@ class AppTest {
 
     @Test
     fun aFailureFoundAfterTheSystemStoppedTheAppIsFeltOnce() {
-        val restoration = StateRestorationTester(compose)
-        restoration.setContent { Watch() }
+        compose.setContent { Watch() }
         tap("English")
         // The dictionary cannot answer while the test holds its lock.
         synchronized(Words) {
             say("qqqq")
-            restoration.emulateSavedInstanceStateRestore()
+            compose.waitForIdle()
+            restart()
         }
         waitFor("No entry for “qqqq”")
-        restoration.emulateSavedInstanceStateRestore()
+        restart()
         waitFor("No entry for “qqqq”")
         assertEquals(1, vibrations.size)
+        tap("Again")
+        say("qqqq")
+        restart()
+        waitFor("No entry for “qqqq”")
+        compose.waitUntil { vibrations.size == 2 }
         tap("Type")
         synchronized(Words) {
             confirm("qqqqq")
-            restoration.emulateSavedInstanceStateRestore()
+            compose.waitForIdle()
+            restart()
         }
         waitFor("No entry for “qqqqq”")
-        restoration.emulateSavedInstanceStateRestore()
+        restart()
         waitFor("No entry for “qqqqq”")
-        assertEquals(2, vibrations.size)
+        assertEquals(3, vibrations.size)
     }
 
     @Test
@@ -338,13 +368,12 @@ class AppTest {
 
     @Test
     fun aWordHeardAfterTheSystemStoppedTheAppIsStillTranslated() {
-        val restoration = StateRestorationTester(compose)
-        restoration.setContent { Watch() }
+        compose.setContent { Watch() }
         tap("Czech")
-        restoration.emulateSavedInstanceStateRestore()
+        restart()
         say("psa")
         waitFor("psa → pes")
-        restoration.emulateSavedInstanceStateRestore()
+        restart()
         waitFor("psa → pes")
     }
 
