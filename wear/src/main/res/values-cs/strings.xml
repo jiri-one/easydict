@@ -8,7 +8,7 @@
     <string name="again">Znovu</string>
     <string name="or">nebo</string>
     <string name="preparing">Připravuje se slovník</string>
-    <string name="not_found">„%s“ ve slovníku není</string>
+    <string name="not_found">Ve slovníku není „%s“</string>
     <string name="not_recognised">Nebylo rozumět</string>
     <string name="dictation_needs_internet">Diktování potřebuje internet</string>
     <string name="no_dictation">Hodinky nemají diktování</string>

@@ -9,10 +9,10 @@
     <string name="again">Again</string>
     <string name="or">or</string>
     <string name="preparing">Preparing the dictionary</string>
-    <string name="not_found">“%s” is not in the dictionary</string>
+    <string name="not_found">No entry for “%s”</string>
     <string name="not_recognised">Didn’t catch that</string>
     <string name="dictation_needs_internet">Dictation needs the internet</string>
-    <string name="no_dictation">This watch has no dictation</string>
+    <string name="no_dictation">No dictation on this watch</string>
     <string name="no_dictionary">The watch has no space for the dictionary</string>
     <string name="no_voice">It cannot be read aloud now</string>
     <string name="voice_needs_internet">Reading aloud needs the internet</string>

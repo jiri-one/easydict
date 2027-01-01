@@ -73,7 +73,9 @@ class WordSearch(private val reader: SqlReader) {
         val query = Normalizer.normalize(text.trim(), Normalizer.Form.NFC)
         if (query.isBlank()) return emptyList()
         val key = dictionary.fold(query)
-        val exact = Language.entries.mapNotNull { lookup(query, it, phrases = false) }
+        // Without diacritics the Czech "mám" would also be a form of "mom".
+        val languages = if (query.all { it.code < 0x80 }) Language.entries else listOf(Language.CZECH)
+        val exact = languages.mapNotNull { lookup(query, it, phrases = false) }
             .sortedBy { it.title != it.headword }
             .distinctBy { it.language }
         // One or two letters begin tens of thousands of words.

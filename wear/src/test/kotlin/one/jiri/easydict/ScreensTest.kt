@@ -47,7 +47,12 @@ import org.robolectric.RuntimeEnvironment
 private val short = Answer("okap", CZECH, "okap", listOf("gutter", "drainpipe"))
 private val typical = Answer("reluctant", ENGLISH, "reluctant", listOf("neochotný", "zdráhavý", "odporující"))
 private val inflected =
-    Answer("nepotřeboval", CZECH, "nepotřeboval → potřebovat", listOf("need", "want", "require"))
+    Answer(
+        "spolupracovníkům",
+        CZECH,
+        "spolupracovníkům → spolupracovník",
+        listOf("fellow", "assistant", "associate", "contributor", "co-worker", "collaborator"),
+    )
 private val long =
     Answer(
         "better",
@@ -86,7 +91,7 @@ class ScreensTest(private val language: String, private val size: Int, private v
     fun answer() = check("answer") { Answers(typical) }
 
     @Test
-    fun answerInflected() = check("answer_inflected") { Answers(inflected) }
+    fun answerInflected() = check("answer_inflected", list = true) { Answers(inflected) }
 
     @Test
     fun answerLong() = check("answer_long", list = true) { Answers(long) }
@@ -200,19 +205,21 @@ class ScreensTest(private val language: String, private val size: Int, private v
             assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!(layouts))
             val text = layouts.single()
             val position = node.positionInRoot
+            val label = "“${text.layoutInput.text}” in $language, $size dp, font $fontScale"
+            // Only the texts of FitText promise to be whole.
+            val whole = text.layoutInput.style.lineBreak == LineBreak.Heading
+            val longestWord = text.multiParagraph.intrinsics.minIntrinsicWidth
+            assertFalse("$label breaks a word", whole && longestWord > text.layoutInput.constraints.maxWidth)
             for (line in 0..<text.lineCount) {
                 val bottom = position.y + text.getLineBaseline(line)
                 if (list && bottom > radius) continue
                 lines++
-                val label = "“${text.layoutInput.text}” in $language, $size dp, font $fontScale"
-                // Only the texts of FitText promise to be whole.
-                val whole = text.layoutInput.style.lineBreak == LineBreak.Heading
                 assertFalse("$label does not fit", whole && text.isLineEllipsized(line))
                 val top = bottom - 0.7f * (text.getLineBottom(line) - text.getLineTop(line))
                 for (x in listOf(text.getLineLeft(line), text.getLineRight(line))) {
                     for (y in listOf(top, bottom)) {
                         val distance = hypot(position.x + x - radius, y - radius)
-                        assertTrue("$label leaves the round screen", distance <= radius)
+                        assertTrue("$label leaves the round screen by ${distance - radius} px", distance <= radius)
                     }
                 }
             }

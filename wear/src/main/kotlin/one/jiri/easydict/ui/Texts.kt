@@ -2,14 +2,18 @@ package one.jiri.easydict.ui
 
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -43,6 +47,20 @@ fun FitText(
         style = style.copy(color = color, lineHeight = lineHeight, textAlign = textAlign, lineBreak = LineBreak.Heading),
         overflow = TextOverflow.Ellipsis,
         maxLines = maxLines,
-        autoSize = TextAutoSize.StepBased(minFontSize = smallest, maxFontSize = style.fontSize, stepSize = 1.sp),
+        autoSize = WholeWords(smallest, style.fontSize),
     )
+}
+
+/** The library's own steps would rather break a long word than shrink it. */
+private data class WholeWords(val smallest: TextUnit, val largest: TextUnit) : TextAutoSize {
+    override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
+        var size = largest.value
+        while (size > smallest.value) {
+            val layout = performLayout(constraints, text, size.sp)
+            val cut = layout.hasVisualOverflow || layout.isLineEllipsized(layout.lineCount - 1)
+            if (!cut && layout.multiParagraph.intrinsics.minIntrinsicWidth <= constraints.maxWidth) return size.sp
+            size--
+        }
+        return smallest
+    }
 }

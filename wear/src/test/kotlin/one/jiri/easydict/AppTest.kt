@@ -183,7 +183,7 @@ class AppTest {
         compose.setContent { Watch() }
         hasDictation = false
         tap("Czech")
-        waitFor("This watch has no dictation")
+        waitFor("No dictation on this watch")
         hasDictation = true
         tap("Again")
         hear(null)
@@ -194,13 +194,13 @@ class AppTest {
         waitFor("Didn’t catch that")
         tap("Again")
         say("qqqq")
-        waitFor("“qqqq” is not in the dictionary")
+        waitFor("No entry for “qqqq”")
         assertEquals(listOf(CZECH, CZECH, CZECH), asked)
         assertEquals(List(4) { HapticFeedbackType.Reject }, vibrations)
         tap("Type")
         waitFor("Type a word")
         compose.onNode(hasSetTextAction()).performTextInput("qqqq")
-        waitFor("“qqqq” is not in the dictionary")
+        waitFor("No entry for “qqqq”")
     }
 
     @Test
