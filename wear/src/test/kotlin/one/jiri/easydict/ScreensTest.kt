@@ -308,7 +308,7 @@ class ScreensTest(private val language: String, private val size: Int, private v
             // Only the texts of FitText promise to be whole.
             val whole = text.layoutInput.style.lineBreak == LineBreak.Heading
             val ends = (1..<text.lineCount).map { text.layoutInput.text[text.getLineStart(it) - 1] }
-            assertFalse("$label breaks a word", ends.any(Char::isLetter))
+            assertFalse("$label breaks a word", ends.any { it.isLetter() || it == '-' })
             for (line in 0..<text.lineCount) {
                 val bottom = position.y + text.getLineBaseline(line)
                 if (list && bottom > radius) continue

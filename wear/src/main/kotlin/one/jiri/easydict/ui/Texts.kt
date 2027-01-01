@@ -39,7 +39,7 @@ fun breakable(text: String) = text.replace(LONG_WORD) { it.value.replace("-", "-
 /** The intrinsic width alone would count on a break after every hyphen. */
 fun TextLayoutResult.keepsWords(width: Int) =
     multiParagraph.intrinsics.minIntrinsicWidth <= width &&
-        (1..<lineCount).none { layoutInput.text[getLineStart(it) - 1].isLetter() }
+        (1..<lineCount).none { layoutInput.text[getLineStart(it) - 1].let { end -> end.isLetter() || end == '-' } }
 
 /** Shrinks down to 12 dp instead of being cut off by the round screen. */
 @Composable
