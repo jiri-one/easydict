@@ -42,6 +42,7 @@ import one.jiri.easydict.ui.PreparingScreen
 import one.jiri.easydict.ui.StartScreen
 import one.jiri.easydict.ui.TypingScreen
 import one.jiri.easydict.ui.WatchTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -62,6 +63,13 @@ private val inflected =
         CZECH,
         "spolupracovníkům → spolupracovník",
         listOf("fellow", "assistant", "associate", "contributor", "co-worker", "collaborator"),
+    )
+private val brightest =
+    Answer(
+        "odlišitelně",
+        CZECH,
+        "odlišitelně → odlišitelný",
+        listOf("distinguishably", "distinguishable", "diversifiable"),
     )
 private val long =
     Answer(
@@ -136,6 +144,17 @@ class ScreensTest(private val language: String, private val size: Int, private v
     fun typing() = check("typing", list = true) { TypingScreen("relu", listOf(typical, short, long), null, {}, {}) }
 
     @Test
+    fun typingNothing() {
+        compose.setContent { Watch { TypingScreen("", emptyList(), null, {}, {}) } }
+        assertNothingIsCut()
+        val hint = RuntimeEnvironment.getApplication().getString(R.string.type_hint)
+        val layouts = mutableListOf<TextLayoutResult>()
+        val node = compose.onNodeWithText(hint, useUnmergedTree = true).fetchSemanticsNode()
+        assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!(layouts))
+        assertEquals(1, layouts.single().lineCount)
+    }
+
+    @Test
     fun typingUnknown() =
         check("typing_unknown") {
             TypingScreen("relucta", emptyList(), stringResource(R.string.not_found, "relucta"), {}, {})
@@ -175,6 +194,12 @@ class ScreensTest(private val language: String, private val size: Int, private v
 
     @Test
     fun ambientLong() = check("ambient_long", ambient = true) { AmbientScreen(long) }
+
+    @Test
+    fun ambientBrightest() {
+        compose.setContent { Watch(ambient = true) { AmbientScreen(brightest) } }
+        assertMostlyBlack()
+    }
 
     @Test
     fun ambientStart() = check("ambient_start", ambient = true, list = true) { StartScreen(listOf(typical), {}, {}, {}) }

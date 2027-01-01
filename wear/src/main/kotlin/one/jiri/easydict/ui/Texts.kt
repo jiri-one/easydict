@@ -5,6 +5,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
@@ -37,9 +38,9 @@ fun FitText(
     modifier: Modifier = Modifier,
     textAlign: TextAlign = TextAlign.Center,
     maxLines: Int = 1,
+    color: Color = LocalContentColor.current,
 ) {
     val smallest = with(LocalDensity.current) { 12.dp.toSp() }
-    val color = LocalContentColor.current
     // A fixed line height would hide that a larger font no longer fits.
     val lineHeight = (style.lineHeight.value / style.fontSize.value).em
     BasicText(

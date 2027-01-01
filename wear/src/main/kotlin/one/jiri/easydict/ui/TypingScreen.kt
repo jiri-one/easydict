@@ -34,7 +34,6 @@ import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
-import androidx.wear.compose.material3.Text
 import one.jiri.easydict.Answer
 import one.jiri.easydict.R
 
@@ -83,7 +82,9 @@ fun TypingScreen(
                             Modifier.border(1.dp, Outline, CircleShape).heightIn(48.dp).padding(horizontal = 16.dp),
                             Alignment.Center,
                         ) {
-                            if (text.isEmpty()) Text(stringResource(R.string.type_hint), color = Muted)
+                            if (text.isEmpty()) {
+                                FitText(stringResource(R.string.type_hint), MaterialTheme.typography.bodyLarge, color = Muted)
+                            }
                             input()
                         }
                     },
