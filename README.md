@@ -93,7 +93,7 @@ The launcher keeps the build log and the three newest builds under `.ai/desktop/
 
 ### Watch app
 
-On a watch with Wear OS 6 or newer you say or type a word and read all its translations, even without the phone. The app shares the dictionary and the search code with the Android app and has no release package yet. Build it with the Android SDK and JDK 21:
+On a watch with Wear OS 6 or newer you say or type a word and read all its translations, even without the phone. Typing works offline; dictation needs the internet unless the watch can recognise the language itself. The app shares the dictionary and the search code with the Android app and has no release package yet. Build it with the Android SDK and JDK 21:
 
     (cd app && ./tool/build_dictionary.sh)
     cd wear
