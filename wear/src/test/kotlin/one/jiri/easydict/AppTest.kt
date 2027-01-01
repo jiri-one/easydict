@@ -146,6 +146,7 @@ class AppTest {
         waitFor("neochotný")
         tap("Again")
         assertEquals(listOf(ENGLISH, ENGLISH), asked)
+        setOnline(false)
         hear(null)
         waitFor("neochotný")
         back()
@@ -200,7 +201,7 @@ class AppTest {
         waitFor("No dictation on this watch")
         hasDictation = true
         tap("Again")
-        hear(null)
+        say()
         waitFor("Dictation needs the internet")
         setOnline(true)
         tap("Again")

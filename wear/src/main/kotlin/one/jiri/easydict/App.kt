@@ -60,10 +60,11 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
 
     val dictation = rememberLauncherForActivityResult(Dictation()) { guesses ->
         page = when {
-            !guesses.isNullOrEmpty() -> Page.Word(guesses, language)
-            !isOnline(context) -> Page.Problem(R.string.dictation_needs_internet)
+            // The dictation itself shows what went wrong, and some languages work there offline.
             guesses == null -> page
-            else -> Page.Problem(R.string.not_recognised)
+            guesses.isNotEmpty() -> Page.Word(guesses, language)
+            isOnline(context) -> Page.Problem(R.string.not_recognised)
+            else -> Page.Problem(R.string.dictation_needs_internet)
         }
     }
 
