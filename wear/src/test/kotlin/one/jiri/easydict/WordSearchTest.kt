@@ -140,8 +140,11 @@ class WordSearchTest {
         assertEquals(listOf("led", "led → lead"), search.suggestions("led").map { it.title })
         assertEquals(listOf("led"), search.suggestions("léd").map { it.title })
         insert(
-            "INSERT INTO entries (eng,cze,eng_key,cze_key,eng_rank,cze_rank) VALUES ('PSA','rozbor','psa','rozbor',1,1)",
+            "INSERT INTO entries (eng,cze,eng_key,cze_key,eng_rank,cze_rank) VALUES " +
+                "('PSA','rozbor','psa','rozbor',1,1),('WYTYSYDG','you didn''t get','wytysydg','you didn''t get',1,1)",
             "INSERT INTO words SELECT 0, 'psa', id FROM entries WHERE eng = 'PSA'",
+            "INSERT INTO words SELECT 1, 'didn', id FROM entries WHERE eng = 'WYTYSYDG'",
+            "INSERT INTO words SELECT 1, 't', id FROM entries WHERE eng = 'WYTYSYDG'",
         )
         assertEquals(listOf("PSA", "psa → pes"), search.suggestions("psa").map { it.title })
         assertEquals("didn't → do, did", search.suggestions("didn’t").single().title)
