@@ -145,6 +145,7 @@ class WordSearchTest {
     fun suggestsAWordKnownInBothLanguagesTwiceHeadwordsFirst() {
         assertEquals(listOf("led", "led → lead"), search.suggestions("led").map { it.title })
         assertEquals(listOf("led"), search.suggestions("léd").map { it.title })
+        assertEquals(listOf("led", "lëd → lead"), search.suggestions("lëd").map { it.title })
         insert(
             "INSERT INTO entries (eng,cze,eng_key,cze_key,eng_rank,cze_rank) VALUES " +
                 "('PSA','rozbor','psa','rozbor',1,1),('WYTYSYDG','you didn''t get','wytysydg','you didn''t get',1,1)",

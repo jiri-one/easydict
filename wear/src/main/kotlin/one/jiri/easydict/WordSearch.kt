@@ -85,7 +85,8 @@ class WordSearch(private val reader: SqlReader) {
         if (query.isBlank()) return emptyList()
         val key = dictionary.fold(query)
         // Without diacritics the Czech "mám" would also be a form of "mom".
-        val languages = if (Normalizer.isNormalized(query, Normalizer.Form.NFD)) Language.entries else listOf(Language.CZECH)
+        val isCzech = Normalizer.normalize(query, Normalizer.Form.NFD).any { it in "\u0301\u030A\u030C" }
+        val languages = if (isCzech) listOf(Language.CZECH) else Language.entries
         val exact = languages.mapNotNull { lookup(query, it, phrases = false) }
             .sortedBy { it.title != it.headword }
             .distinctBy { it.language }
