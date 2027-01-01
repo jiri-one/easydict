@@ -1,0 +1,1 @@
+../../../../../app/assets/licenses/GFDL-1.1.txt

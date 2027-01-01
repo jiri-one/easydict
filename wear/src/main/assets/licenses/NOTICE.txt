@@ -1,0 +1,67 @@
+EasyDict for Wear OS
+
+Copyright (c) 2020-2027 Jiří Němec and the contributors of EasyDict
+License: GNU General Public License, version 3
+Full license: GPL-3.0.txt
+Source: https://github.com/jiri-one/easydict
+
+Svobodný anglicko-český slovník
+-------------------------------
+The dictionary, with its authors and the cover texts:
+flutter_assets/assets/dictionary/easydict.sqlite.NOTICE.txt
+License: GNU Free Documentation License, version 1.1 or later
+Full license: GFDL-1.1.txt
+
+Czech Hunspell dictionary of LibreOffice
+----------------------------------------
+Czech word forms
+License: GNU General Public License, version 2
+Full license: GPL-2.0.txt
+
+Wiktionary
+----------
+Czech and English word forms from https://en.wiktionary.org, extracted by
+wiktextract (https://kaikki.org)
+License: Creative Commons Attribution-ShareAlike 4.0 International,
+https://creativecommons.org/licenses/by-sa/4.0/
+
+wordfreq by Robyn Speer
+-----------------------
+Word frequencies from https://github.com/rspeer/wordfreq
+License: Creative Commons Attribution-ShareAlike 4.0 International,
+https://creativecommons.org/licenses/by-sa/4.0/
+wordfreq contains data from Wikipedia, from OPUS OpenSubtitles 2018 (data
+originating from the OpenSubtitles project, http://www.opensubtitles.org/),
+from the SUBTLEX word lists by Marc Brysbaert et al. (SUBTLEX is freely
+available data, http://crr.ugent.be/programs-data/subtitle-frequencies), from
+Google Books Ngrams (http://books.google.com/ngrams), the Leeds Internet
+Corpus and ParaCrawl, and statistics of words used on Twitter.
+
+AndroidX
+--------
+Activity, Compose, Compose for Wear OS, Tiles, ProtoLayout
+and the AndroidX libraries they use:
+Copyright (c) The Android Open Source Project
+License: Apache License, Version 2.0
+Full license: META-INF/androidx/annotation/annotation/LICENSE.txt in the APK
+
+Protocol Buffers, part of ProtoLayout
+-------------------------------------
+Copyright 2008 Google Inc.
+License: BSD-3-Clause
+Full license: META-INF/androidx/wear/protolayout/protolayout-external-protobuf/LICENSE.txt in the APK
+
+Kotlin, kotlinx.coroutines and kotlinx.serialization
+----------------------------------------------------
+Copyright (c) JetBrains s.r.o. and contributors
+License: Apache License, Version 2.0, the same text as above
+
+ListenableFuture from Guava
+---------------------------
+Copyright (c) The Guava Authors
+License: Apache License, Version 2.0, the same text as above
+
+JSpecify
+--------
+Copyright (c) The JSpecify Authors
+License: Apache License, Version 2.0, the same text as above
