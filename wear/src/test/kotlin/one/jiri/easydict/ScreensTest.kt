@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -64,12 +65,16 @@ private val inflected =
         "spolupracovníkům → spolupracovník",
         listOf("fellow", "assistant", "associate", "contributor", "co-worker", "collaborator"),
     )
+private val hyphenated = Answer("metr-kilo-sekunda", CZECH, "metr-kilo-sekunda", listOf("meter-kilogram-second"))
 private val brightest =
-    Answer(
-        "odlišitelně",
-        CZECH,
-        "odlišitelně → odlišitelný",
-        listOf("distinguishably", "distinguishable", "diversifiable"),
+    listOf(
+        Answer("unfriendliest", ENGLISH, "unfriendliest → unfriendly", listOf("nejnepřátelštější", "nepřátelský")),
+        Answer(
+            "zmezinárodnění",
+            CZECH,
+            "zmezinárodnění → zmezinárodněný",
+            listOf("internationalization", "internationalisation", "i18n", "internationalized"),
+        ),
     )
 private val long =
     Answer(
@@ -113,6 +118,21 @@ class ScreensTest(private val language: String, private val size: Int, private v
 
     @Test
     fun answerInflected() = check("answer_inflected", list = true) { Answers(inflected) }
+
+    @Test
+    fun answerHyphenated() = check("answer_hyphenated", list = true) { Answers(hyphenated) }
+
+    @Test
+    fun answerHyphenatedShort() {
+        val answers = listOf("ex-manželka" to "ex-wife", "hokus-pokus" to "hocus-pocus")
+        var shown by mutableStateOf(answers.first())
+        compose.setContent { Watch { Answers(Answer(shown.first, CZECH, shown.first, listOf(shown.second))) } }
+        for (answer in answers) {
+            shown = answer
+            compose.waitForIdle()
+            assertNothingIsCut()
+        }
+    }
 
     @Test
     fun answerLong() = check("answer_long", list = true) { Answers(long) }
@@ -193,12 +213,20 @@ class ScreensTest(private val language: String, private val size: Int, private v
     fun ambientInflected() = check("ambient_inflected", ambient = true) { AmbientScreen(inflected) }
 
     @Test
+    fun ambientHyphenated() = check("ambient_hyphenated", ambient = true) { AmbientScreen(hyphenated) }
+
+    @Test
     fun ambientLong() = check("ambient_long", ambient = true) { AmbientScreen(long) }
 
     @Test
     fun ambientBrightest() {
-        compose.setContent { Watch(ambient = true) { AmbientScreen(brightest) } }
-        assertMostlyBlack()
+        var shown by mutableStateOf(brightest.first())
+        compose.setContent { Watch(ambient = true) { AmbientScreen(shown) } }
+        for (answer in brightest) {
+            shown = answer
+            compose.waitForIdle()
+            assertMostlyBlack()
+        }
     }
 
     @Test
@@ -209,6 +237,9 @@ class ScreensTest(private val language: String, private val size: Int, private v
 
     @Test
     fun tileInflected() = checkTile("tile_inflected", inflected)
+
+    @Test
+    fun tileHyphenated() = checkTile("tile_hyphenated", hyphenated)
 
     @Test
     fun tileLong() = checkTile("tile_long", long)
@@ -276,8 +307,8 @@ class ScreensTest(private val language: String, private val size: Int, private v
             val label = "“${text.layoutInput.text}” in $language, $size dp, font $fontScale"
             // Only the texts of FitText promise to be whole.
             val whole = text.layoutInput.style.lineBreak == LineBreak.Heading
-            val longestWord = text.multiParagraph.intrinsics.minIntrinsicWidth
-            assertFalse("$label breaks a word", whole && longestWord > text.layoutInput.constraints.maxWidth)
+            val ends = (1..<text.lineCount).map { text.layoutInput.text[text.getLineStart(it) - 1] }
+            assertFalse("$label breaks a word", ends.any(Char::isLetter))
             for (line in 0..<text.lineCount) {
                 val bottom = position.y + text.getLineBaseline(line)
                 if (list && bottom > radius) continue

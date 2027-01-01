@@ -9,12 +9,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -26,9 +26,20 @@ import androidx.wear.compose.material3.MaterialTheme
 @Composable
 fun clockHeight() = with(LocalDensity.current) { MaterialTheme.typography.arcMedium.lineHeight.toDp() } + 4.dp
 
-/** The always-on display must stay mostly black, so its letters are only outlined. */
+/** At least 85 % of the always-on display must stay black, so its letters are only outlined. */
 @Composable
-fun TextStyle.outlined(width: Dp) = copy(drawStyle = with(LocalDensity.current) { Stroke(width.toPx()) })
+fun TextStyle.outlined() = copy(drawStyle = with(LocalDensity.current) { Stroke(0.95.dp.toPx()) })
+
+/** A shorter word fits on a line of the smallest screen even with the largest font. */
+private val LONG_WORD = Regex("[\\p{L}'-]{12,}")
+
+/** Android cuts a long word anywhere rather than after its hyphen, unless a zero-width space follows. */
+fun breakable(text: String) = text.replace(LONG_WORD) { it.value.replace("-", "-\u200B") }
+
+/** The intrinsic width alone would count on a break after every hyphen. */
+fun TextLayoutResult.keepsWords(width: Int) =
+    multiParagraph.intrinsics.minIntrinsicWidth <= width &&
+        (1..<lineCount).none { layoutInput.text[getLineStart(it) - 1].isLetter() }
 
 /** Shrinks down to 12 dp instead of being cut off by the round screen. */
 @Composable
@@ -44,7 +55,7 @@ fun FitText(
     // A fixed line height would hide that a larger font no longer fits.
     val lineHeight = (style.lineHeight.value / style.fontSize.value).em
     BasicText(
-        text,
+        breakable(text),
         modifier,
         style = style.copy(color = color, lineHeight = lineHeight, textAlign = textAlign, lineBreak = LineBreak.Heading),
         overflow = TextOverflow.Ellipsis,
@@ -60,7 +71,7 @@ private data class WholeWords(val smallest: TextUnit, val largest: TextUnit) : T
         while (size > smallest.value) {
             val layout = performLayout(constraints, text, size.sp)
             val cut = layout.hasVisualOverflow || layout.isLineEllipsized(layout.lineCount - 1)
-            if (!cut && layout.multiParagraph.intrinsics.minIntrinsicWidth <= constraints.maxWidth) return size.sp
+            if (!cut && layout.keepsWords(constraints.maxWidth)) return size.sp
             size--
         }
         return smallest

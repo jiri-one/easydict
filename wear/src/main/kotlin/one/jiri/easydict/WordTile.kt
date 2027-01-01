@@ -38,6 +38,7 @@ import androidx.wear.tiles.TileBuilders.Tile
 import androidx.wear.tiles.tile
 import one.jiri.easydict.api.Language
 import one.jiri.easydict.ui.Muted
+import one.jiri.easydict.ui.breakable
 import one.jiri.easydict.ui.label
 
 private val White = Color.White.toArgb().argb
@@ -60,7 +61,7 @@ fun MaterialScope.tileLayout(last: Answer?): LayoutElement {
         if (last == null) {
             arrayOf(line(context.getString(R.string.tile_first), large))
         } else {
-            arrayOf(line(last.headword, large), line(last.translations.joinToString(), BODY_LARGE, lines = lines))
+            arrayOf(line(last.headword, large), line(breakable(last.translations.joinToString()), BODY_LARGE, lines = lines))
         }
     return primaryLayout(
         titleSlot = { line(context.getString(if (last == null) R.string.app_name else R.string.recent), BODY_SMALL, Muted) },

@@ -70,9 +70,10 @@ fun AnswerScreen(
         val measurer = rememberTextMeasurer()
         val titleHeight = with(LocalDensity.current) {
             val constraints = Constraints(maxWidth = titleWidth.roundToPx())
-            val lines = measurer.measure(answer.title, titleStyle, constraints = constraints).lineCount
+            val title = breakable(answer.title)
+            val lines = measurer.measure(title, titleStyle, constraints = constraints).lineCount
             // A single word shrinks into one line.
-            val most = if (' ' in answer.title) 2 else 1
+            val most = if (title.any { it in " \u200B" }) 2 else 1
             titleStyle.lineHeight.toDp() * minOf(lines, most)
         }
         val left = screen - padding.calculateTopPadding() - padding.calculateBottomPadding() - titleHeight - gap
@@ -118,7 +119,7 @@ private fun translations(answer: Answer, onRead: (String, Language) -> Unit): An
     answer.translations.forEachIndexed { index, translation ->
         if (index > 0) append(", ")
         withLink(LinkAnnotation.Clickable(translation, styles) { onRead(translation, answer.language.other) }) {
-            append(translation)
+            append(breakable(translation))
         }
     }
 }
@@ -133,7 +134,7 @@ private fun largestFitting(text: AnnotatedString, width: Dp, height: Dp): TextSt
         val (maxWidth, maxHeight) = with(density) { width.roundToPx() to height.roundToPx() }
         listOf(typography.displayLarge, typography.displayMedium, typography.displaySmall).firstOrNull { style ->
             val layout = measurer.measure(text, style, constraints = Constraints(maxWidth = maxWidth))
-            layout.size.height < maxHeight && layout.multiParagraph.intrinsics.minIntrinsicWidth <= maxWidth
+            layout.size.height < maxHeight && layout.keepsWords(maxWidth)
         } ?: typography.labelLarge
     }
 }
