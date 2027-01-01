@@ -3,7 +3,6 @@ package one.jiri.easydict
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -166,8 +165,5 @@ private fun <T> ask(key: Any, question: (WordSearch) -> T): Result<T>? {
     }.value
 }
 
-private fun isOnline(context: Context): Boolean {
-    val network = context.getSystemService(ConnectivityManager::class.java)
-    return network.getNetworkCapabilities(network.activeNetwork)
-        ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
-}
+internal fun isOnline(context: Context) =
+    context.getSystemService(ConnectivityManager::class.java).activeNetwork != null

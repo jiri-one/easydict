@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import one.jiri.easydict.api.Language
 
 class Speaker(private val context: Context) {
@@ -32,7 +33,7 @@ class Speaker(private val context: Context) {
         if (spoken.isBlank()) return@withContext false
         playing?.cancel()
         playing = coroutineContext.job
-        tryVoice { system(spoken, language) } || tryVoice { website(spoken, language) }
+        tryVoice { system(spoken, language) } || isOnline(context) && tryVoice { website(spoken, language) }
     }
 
     private inline fun tryVoice(speak: () -> Boolean): Boolean = try {
@@ -82,16 +83,24 @@ class Speaker(private val context: Context) {
             .appendQueryParameter("lang", language.column)
             .appendQueryParameter("q", text)
             .build()
+        val started = CompletableDeferred<Boolean>()
         val finished = CompletableDeferred<Boolean>()
         val player = MediaPlayer()
         try {
             player.setAudioAttributes(audio)
-            player.setOnPreparedListener { it.start() }
+            player.setOnPreparedListener {
+                it.start()
+                started.complete(true)
+            }
             player.setOnCompletionListener { finished.complete(true) }
-            player.setOnErrorListener { _, _, _ -> finished.complete(false) }
+            player.setOnErrorListener { _, _, _ ->
+                started.complete(false)
+                finished.complete(false)
+            }
             player.setDataSource(url.toString())
             player.prepareAsync()
-            return finished.await()
+            // The player itself admits a failure only after half a minute.
+            return withTimeoutOrNull(10_000) { started.await() } == true && finished.await()
         } finally {
             player.release()
         }

@@ -2,9 +2,11 @@ package one.jiri.easydict
 
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.net.ConnectivityManager
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
+import java.time.Duration
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -110,6 +112,24 @@ class SpeakerTest {
         assertTrue(result.isCompleted)
         assertFalse(result.await())
         assertEquals(State.END, players.single().state)
+    }
+
+    @Test
+    fun aWebsiteThatCannotBeReachedDoesNotKeepTheUserWaiting() = runBlocking {
+        website("lang=cze&q=pes")
+        val silent = speak("pes", CZECH)
+        tts.onInitListener.onInit(TextToSpeech.SUCCESS)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(9))
+        assertFalse(silent.isCompleted)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertTrue(silent.isCompleted)
+        assertFalse(silent.await())
+        assertEquals(State.END, players.single().state)
+
+        val connectivity = RuntimeEnvironment.getApplication().getSystemService(ConnectivityManager::class.java)
+        shadowOf(connectivity).setDefaultNetworkActive(false)
+        assertFalse(speaker.speak("pes", CZECH))
+        assertEquals(1, players.size)
     }
 
     @Test

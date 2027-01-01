@@ -2,7 +2,6 @@ package one.jiri.easydict
 
 import android.content.ActivityNotFoundException
 import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -46,7 +45,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowNetworkCapabilities
 import org.robolectric.shadows.ShadowTextToSpeech
 import org.robolectric.shadows.ShadowToast
 import org.robolectric.util.ReflectionHelpers
@@ -113,18 +111,13 @@ class AppTest {
 
     private fun back() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
 
-    private fun goOnline() {
-        val network = ShadowNetworkCapabilities.newInstance()
-        shadowOf(network).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-        val manager = context.getSystemService(ConnectivityManager::class.java)
-        shadowOf(manager).setNetworkCapabilities(manager.activeNetwork, network)
-    }
+    private fun setOnline(online: Boolean) =
+        shadowOf(context.getSystemService(ConnectivityManager::class.java)).setDefaultNetworkActive(online)
 
     private fun recentWords() = Recent(context).all().map { it.word }
 
     @Test
     fun aSpokenWordShowsItsTranslationsAndStaysInRecent() {
-        goOnline()
         compose.setContent { Watch() }
         tap("English")
         say("Reluctant.")
@@ -159,6 +152,7 @@ class AppTest {
 
     @Test
     fun everyFailureSaysWhy() {
+        setOnline(false)
         compose.setContent { Watch() }
         hasDictation = false
         tap("Czech")
@@ -167,7 +161,7 @@ class AppTest {
         tap("Again")
         hear(null)
         waitFor("Dictation needs the internet")
-        goOnline()
+        setOnline(true)
         tap("Again")
         say()
         waitFor("Didn’t catch that")
@@ -270,6 +264,7 @@ class AppTest {
         assertEquals(Locale.forLanguageTag("cs-CZ"), voice.currentLanguage)
 
         ShadowTextToSpeech.reset()
+        setOnline(false)
         tap("reluctant")
         compose.waitUntil { ShadowToast.getTextOfLatestToast() == "Reading aloud needs the internet" }
         assertEquals(listOf(HapticFeedbackType.Reject), vibrations)

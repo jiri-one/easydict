@@ -68,6 +68,7 @@ On Linux, the menu and tooltips show keyboard shortcuts. Press Ctrl+? to see the
 ## Repository
 
 - `app/` – the Flutter app for Linux, Windows, macOS and Android
+- `wear/` – the dictionary for Wear OS watches, in Kotlin
 - `data/` – the dictionary data, a continuation of [Svobodné slovníky](https://github.com/lehrbuch/svobodneslovniky), and the tools that build the app database
 - `web/` – the website (Django), which also searches for the web app
 - `branding/` – the logo and the script that renders all icons from it
@@ -89,6 +90,14 @@ From the repository root, run `./scripts/linux_desktop.py --install` to add **Ea
 - `easydict-api` runs the last completed build immediately, without checking for updates or starting Python.
 
 The launcher keeps the build log and the three newest builds under `.ai/desktop/`, along with the active build and any builds still in use. It needs Git, Python, Clang, CMake, Ninja, pkg-config, GTK 3 development files and `flock` from util-linux. The installer remembers the Flutter executable it finds. Set `EASYDICT_FLUTTER_BIN` when installing to choose a different one.
+
+### Watch app
+
+On a watch with Wear OS 6 or newer you say or type a word and read all its translations, even without the phone. The app shares the dictionary and the search code with the Android app and has no release package yet. Build it with the Android SDK and JDK 21:
+
+    (cd app && ./tool/build_dictionary.sh)
+    cd wear
+    ./gradlew assembleRelease
 
 ### Web app
 
