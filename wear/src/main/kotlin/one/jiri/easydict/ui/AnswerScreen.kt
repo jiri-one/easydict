@@ -29,8 +29,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
@@ -39,17 +39,20 @@ import one.jiri.easydict.Answer
 import one.jiri.easydict.R
 import one.jiri.easydict.api.Language
 
-/** The first answer as large as it fits, the other guesses of the recogniser below it. */
 @Composable
 fun AnswerScreen(
     answers: List<Answer>,
-    list: TransformingLazyColumnState,
+    ambient: Boolean,
     @DrawableRes againIcon: Int,
     onAgain: () -> Unit,
     onRead: (String, Language) -> Unit,
     onChoose: (Answer) -> Unit,
 ) {
     val answer = answers.first()
+    val list = rememberTransformingLazyColumnState()
+    if (ambient) return AmbientScreen(answer)
+
+    val gap = 4.dp
     val screen = LocalConfiguration.current.screenHeightDp.dp
     val titleStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
     ScreenScaffold(
@@ -62,13 +65,13 @@ fun AnswerScreen(
         contentPadding = PaddingValues(top = clockHeight()),
         edgeButtonSpacing = 8.dp,
     ) { padding ->
-        val titleHeight = with(LocalDensity.current) { titleStyle.lineHeight.toDp() } + 4.dp
+        val titleHeight = with(LocalDensity.current) { titleStyle.lineHeight.toDp() } + gap
         val left = screen - padding.calculateTopPadding() - padding.calculateBottomPadding() - titleHeight
         val translations = translations(answer, onRead)
         TransformingLazyColumn(
             state = list,
             contentPadding = padding,
-            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
         ) {
             item {
                 FitText(
@@ -88,7 +91,7 @@ fun AnswerScreen(
             }
             if (answers.size > 1) {
                 item { ListHeader { Text(stringResource(R.string.or)) } }
-                items(answers.drop(1)) { WordRow(it) { onChoose(it) } }
+                items(answers.drop(1)) { WordRow(it, onChoose) }
             }
         }
     }

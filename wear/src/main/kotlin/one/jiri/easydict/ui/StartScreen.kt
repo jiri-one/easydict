@@ -2,6 +2,7 @@ package one.jiri.easydict.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -42,25 +43,25 @@ fun StartScreen(recent: List<Answer>, onListen: (Language) -> Unit, onType: () -
             item {
                 Column(Modifier.height(firstPage), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
                     // The round screen leaves less room for the upper one.
-                    LanguageButton(Language.ENGLISH, screen * 0.7f, Modifier.weight(1f), onListen)
-                    LanguageButton(Language.CZECH, screen * 0.86f, Modifier.weight(1f), onListen)
-                    SmallButton(stringResource(R.string.type), onType)
+                    LanguageButton(Language.ENGLISH, screen * 0.7f, onListen)
+                    LanguageButton(Language.CZECH, screen * 0.86f, onListen)
+                    TypeButton(onType)
                 }
             }
             if (recent.isNotEmpty()) {
                 item { ListHeader { Text(stringResource(R.string.recent)) } }
-                items(recent) { WordRow(it) { onOpen(it) } }
+                items(recent) { WordRow(it, onOpen) }
             }
         }
     }
 }
 
 @Composable
-private fun LanguageButton(language: Language, width: Dp, modifier: Modifier, onListen: (Language) -> Unit) {
+private fun ColumnScope.LanguageButton(language: Language, width: Dp, onListen: (Language) -> Unit) {
     val content = LocalConfiguration.current.screenWidthDp.dp * 0.62f
     FilledTonalButton(
         { onListen(language) },
-        modifier.width(width),
+        Modifier.weight(1f).width(width),
         border = ButtonDefaults.outlinedButtonBorder(enabled = true),
         contentPadding = PaddingValues(start = (width - content) / 2),
     ) {

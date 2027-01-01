@@ -30,7 +30,7 @@ android {
 
     sourceSets {
         getByName("main").kotlin.directories += "$phone/app/src/main/kotlin/one/jiri/easydict/api"
-        getByName("test").kotlin.directories += "$phone/app/src/test/kotlin"
+        getByName("test").kotlin.directories += "$phone/app/src/test/kotlin/one/jiri/easydict/api"
     }
 
     signingConfigs {
@@ -66,10 +66,16 @@ android {
     }
 }
 
+tasks.named("preBuild") {
+    // A missing link target would only leave the dictionary out of the APK.
+    val dictionary = file("../app/assets/dictionary/easydict.sqlite")
+    doFirst { check(dictionary.exists()) { "Run app/tool/build_dictionary.sh first" } }
+}
+
 val testDictionary = layout.buildDirectory.file("test-dictionary.sqlite")
-val buildTestDictionary by tasks.registering(Exec::class) {
+val buildTestDictionary = tasks.register<Exec>("buildTestDictionary") {
     val builder = file("../data/tools/build_db.py")
-    inputs.files(builder, fixtures)
+    inputs.files(fileTree("../data") { include("tools/*.py", "frequency/**") }, fixtures)
     outputs.file(testDictionary)
     commandLine(
         "python3", builder, testDictionary.get().asFile,
@@ -81,7 +87,8 @@ val buildTestDictionary by tasks.registering(Exec::class) {
 }
 
 tasks.withType<Test>().configureEach {
-    dependsOn(buildTestDictionary)
+    // Gradle does not notice changes of files named only in the environment.
+    inputs.files(buildTestDictionary, fixtures)
     environment("LOOKUP_DATABASE", testDictionary.get().asFile)
     environment("LOOKUP_CASES", "$fixtures/lookup/cases.json")
 }

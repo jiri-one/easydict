@@ -10,15 +10,12 @@ class Recent(context: Context) {
     private val preferences = context.getSharedPreferences("recent", Context.MODE_PRIVATE)
 
     fun all(): List<Answer> = try {
-        val words = JSONArray(preferences.getString("words", "[]"))
-        List(minOf(10, words.length())) { index ->
-            val item = words.getJSONObject(index)
-            val translations = item.getJSONArray("translations")
+        JSONArray(preferences.getString("words", "[]")).objects().map { item ->
             Answer(
-                item.get("word") as String,
+                item.getString("word"),
                 Language.entries.first { it.iso == item.getString("language") },
-                item.get("title") as String,
-                List(translations.length()) { translations.get(it) as String },
+                item.getString("title"),
+                item.getJSONArray("translations").strings(),
             )
         }
     } catch (_: Exception) {
@@ -27,7 +24,7 @@ class Recent(context: Context) {
 
     fun add(answer: Answer) = replace(answer, answer)
 
-    fun replace(wrong: Answer, answer: Answer) = synchronized(preferences) {
+    fun replace(wrong: Answer, answer: Answer) {
         val others = all().filterNot { it.sameWord(wrong) || it.sameWord(answer) }
         val words = JSONArray((listOf(answer) + others).take(10).map {
             JSONObject()

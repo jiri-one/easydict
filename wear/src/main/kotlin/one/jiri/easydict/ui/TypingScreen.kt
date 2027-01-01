@@ -61,7 +61,7 @@ fun TypingScreen(text: String, suggestions: List<Answer>, onText: (String) -> Un
                     },
                 )
             }
-            items(suggestions) { WordRow(it) { onOpen(it) } }
+            items(suggestions) { WordRow(it, onOpen) }
         }
     }
 }

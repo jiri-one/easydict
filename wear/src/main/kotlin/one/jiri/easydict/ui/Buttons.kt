@@ -10,7 +10,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.material3.ButtonDefaults
@@ -34,30 +33,23 @@ fun AgainButton(@DrawableRes icon: Int, modifier: Modifier = Modifier, onClick: 
 }
 
 @Composable
-fun SmallButton(label: String, onClick: () -> Unit) {
+fun TypeButton(onClick: () -> Unit) {
     CompactButton(
         onClick,
         colors = ButtonDefaults.outlinedButtonColors(),
         border = ButtonDefaults.outlinedButtonBorder(enabled = true),
     ) {
-        FitText(label, MaterialTheme.typography.labelMedium)
+        FitText(stringResource(R.string.type), MaterialTheme.typography.labelMedium)
     }
 }
 
 @Composable
-fun TransformingLazyColumnItemScope.WordRow(answer: Answer, onClick: () -> Unit) {
+fun TransformingLazyColumnItemScope.WordRow(answer: Answer, onOpen: (Answer) -> Unit) {
     FilledTonalButton(
-        onClick,
+        { onOpen(answer) },
         Modifier.fillMaxWidth(0.94f).minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
-        secondaryLabel = {
-            Text(answer.translations.joinToString(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        },
+        secondaryLabel = { Text(answer.translations.joinToString(), maxLines = 1) },
     ) {
-        Text(
-            answer.title,
-            style = MaterialTheme.typography.titleLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Text(answer.title, style = MaterialTheme.typography.titleLarge, maxLines = 1)
     }
 }

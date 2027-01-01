@@ -1,38 +1,30 @@
 package one.jiri.easydict
 
-import java.sql.DriverManager
+import android.database.sqlite.SQLiteDatabase
+import java.io.File
+import one.jiri.easydict.api.AndroidSqlReader
 import one.jiri.easydict.api.Language.CZECH
 import one.jiri.easydict.api.Language.ENGLISH
-import one.jiri.easydict.api.SqlReader
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
-import org.sqlite.SQLiteConnection
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
+@RunWith(RobolectricTestRunner::class)
 class WordSearchTest {
-    private val connection = DriverManager.getConnection("jdbc:sqlite::memory:") as SQLiteConnection
-    private val search: WordSearch
+    private val database = RuntimeEnvironment.getApplication().getDatabasePath("words.sqlite")
+    private val search by lazy { WordSearch(AndroidSqlReader(database)) }
 
-    init {
-        connection.database.restore("main", requireNotNull(System.getenv("LOOKUP_DATABASE")), null)
-        search = WordSearch(object : SqlReader {
-            override fun <T> select(sql: String, vararg arguments: String, read: (SqlReader.Row) -> T): List<T> =
-                connection.prepareStatement(sql).use { statement ->
-                    arguments.forEachIndexed { index, value -> statement.setString(index + 1, value) }
-                    statement.executeQuery().use { rows ->
-                        val row = object : SqlReader.Row {
-                            override fun text(column: Int): String? = rows.getString(column + 1)
-                            override fun int(column: Int) = rows.getInt(column + 1)
-                        }
-                        buildList { while (rows.next()) add(read(row)) }
-                    }
-                }
-        })
+    @Before
+    fun copyTheTestDictionary() {
+        File(requireNotNull(System.getenv("LOOKUP_DATABASE"))).copyTo(database)
     }
 
-    @After
-    fun close() = connection.close()
+    private fun insert(vararg statements: String) =
+        SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READWRITE).use { statements.forEach(it::execSQL) }
 
     @Test
     fun keepsTheWordAndItsFormsInLookupOrder() {
@@ -78,22 +70,25 @@ class WordSearchTest {
 
     @Test
     fun excludesVerbListsButKeepsIrregularVerbsAndOtherSlashes() {
-        connection.createStatement().use { sql ->
-            sql.execute("INSERT INTO entries (eng,cze,eng_key,cze_key,eng_rank,cze_rank,notes) VALUES " +
+        insert(
+            "INSERT INTO entries (eng,cze,eng_key,cze_key,eng_rank,cze_rank,notes) VALUES " +
                 "('go','go/went/gone','go','go/went/gone',600,400,'v: [neprav.]')," +
                 "('go','a/b/c','go','a/b/c',600,1,NULL)," +
                 "('go','jít','go','jit',600,1,'v:')," +
-                "('Go','hra','go','hra',400,0,'n:')")
-            sql.execute("INSERT OR IGNORE INTO words SELECT 0, 'go', id FROM entries WHERE eng_key = 'go'")
-        }
+                "('Go','hra','go','hra',400,0,'n:')," +
+                "('gobble','gobble/x/y','gobble','gobble/x/y',600,400,'v: [neprav.]')," +
+                "('gobble','hltat','gobble','hltat',600,1,'v:')",
+            "INSERT OR IGNORE INTO words SELECT 0, 'go', id FROM entries WHERE eng_key = 'go'",
+        )
         val went = Answer("went", ENGLISH, "went → go", listOf("jít", "a/b/c", "hra"))
         assertEquals(went, search.answers(listOf("went"), ENGLISH).single())
-        assertEquals(listOf("jít", "a/b/c"), search.suggestions("g").first { it.word == "go" }.translations)
+        assertEquals(Answer("gobble", ENGLISH, "gobble", listOf("hltat")), search.suggestions("gob").single())
     }
 
     @Test
     fun suggestsFormsAndDistinctHeadwordsThatOpenInTheirOwnLanguage() {
         assertTrue(search.suggestions(" \t ").isEmpty())
+        assertTrue(search.suggestions("ta").isEmpty())
         assertEquals(Answer("psa", CZECH, "psa → pes", listOf("dog")), search.suggestions(" PSA ").first())
         assertEquals("pes", search.suggestions("pes").first().word)
         assertEquals(20, search.suggestions("sada").size)
@@ -107,26 +102,26 @@ class WordSearchTest {
 
     @Test
     fun ranksBothLanguagesTogetherAfterExactWordsAndRanksTheirTranslations() {
-        connection.createStatement().use { sql ->
-            sql.execute("INSERT INTO entries (eng,cze,eng_key,cze_key,eng_rank,cze_rank) VALUES " +
+        insert(
+            "INSERT INTO entries (eng,cze,eng_key,cze_key,eng_rank,cze_rank) VALUES " +
                 "('cat','kočka','cat','kocka',200,100)," +
                 "('cat','kocour','cat','kocour',200,500)," +
                 "('catch','chytit','catch','chytit',400,300)," +
+                "('catch','chytat','catch','chytat',400,500)," +
                 "('chat','cat','chat','cat',200,50)," +
                 "('chat','catovat','chat','catovat',200,600)," +
-                "('Prague','Praha','prague','praha',500,600)")
-            sql.execute("INSERT INTO words SELECT 0, 'cat', id FROM entries WHERE eng = 'cat'")
-            sql.execute("INSERT INTO words SELECT 1, 'praha', id FROM entries WHERE cze = 'Praha'")
-            sql.execute("INSERT INTO cs_forms_wiktionary VALUES ('prahy','prahy','praha')")
-        }
-        assertEquals(listOf("kocour", "kočka"), search.suggestions("ca").first { it.word == "cat" }.translations)
+                "('Prague','Praha','prague','praha',500,600)",
+            "INSERT INTO words SELECT 0, 'cat', id FROM entries WHERE eng = 'cat'",
+            "INSERT INTO words SELECT 1, 'praha', id FROM entries WHERE cze = 'Praha'",
+            "INSERT INTO cs_forms_wiktionary VALUES ('prahy','prahy','praha')",
+        )
         assertEquals("Prahy → Praha", search.answers(listOf("prahy"), CZECH).single().title)
         assertEquals(
             listOf(
                 Answer("cat", ENGLISH, "cat", listOf("kocour", "kočka")),
                 Answer("cat", CZECH, "cat", listOf("chat")),
                 Answer("catovat", CZECH, "catovat", listOf("chat")),
-                Answer("catch", ENGLISH, "catch", listOf("chytit")),
+                Answer("catch", ENGLISH, "catch", listOf("chytat", "chytit")),
             ),
             search.suggestions("cat"),
         )

@@ -11,8 +11,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import one.jiri.easydict.api.Language
@@ -28,39 +26,30 @@ class Speaker(private val context: Context) {
     }
     private var utterance = 0
     private var playing: Job? = null
-    private var closed = false
 
     suspend fun speak(text: String, language: Language): Boolean = withContext(Dispatchers.Main.immediate) {
         val spoken = speechText(text, language)
-        if (closed || spoken.isBlank()) return@withContext false
+        if (spoken.isBlank()) return@withContext false
         playing?.cancel()
         playing = coroutineContext.job
-        try {
-            tryVoice { system(spoken, language) } || tryVoice { website(spoken, language) }
-        } finally {
-            if (playing == coroutineContext.job) playing = null
-        }
+        tryVoice { system(spoken, language) } || tryVoice { website(spoken, language) }
     }
 
-    private suspend inline fun tryVoice(speak: () -> Boolean): Boolean {
-        currentCoroutineContext().ensureActive()
-        return try {
-            speak()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            false
-        }
+    private inline fun tryVoice(speak: () -> Boolean): Boolean = try {
+        speak()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        false
     }
 
     private suspend fun system(text: String, language: Language): Boolean {
         val tts = engine.value
         if (!ready.await()) return false
-        val locale = if (language == Language.ENGLISH) Locale.US else Locale.forLanguageTag("cs-CZ")
-        if (tts.setLanguage(locale) < TextToSpeech.LANG_AVAILABLE) return false
+        if (tts.setLanguage(language.locale) < TextToSpeech.LANG_AVAILABLE) return false
         val voice = tts.voice ?: return false
         if (TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED in voice.features.orEmpty()) return false
-        if (tts.setAudioAttributes(audio) != TextToSpeech.SUCCESS) return false
+        tts.setAudioAttributes(audio)
 
         val id = (++utterance).toString()
         val finished = CompletableDeferred<Boolean>()
@@ -89,27 +78,17 @@ class Speaker(private val context: Context) {
     }
 
     private suspend fun website(text: String, language: Language): Boolean {
-        val query = if (text.codePointCount(0, text.length) > 300) text.take(text.offsetByCodePoints(0, 300)) else text
         val url = "https://easydict.jiri.one/api/speech".toUri().buildUpon()
             .appendQueryParameter("lang", language.column)
-            .appendQueryParameter("q", query)
+            .appendQueryParameter("q", text)
             .build()
         val finished = CompletableDeferred<Boolean>()
         val player = MediaPlayer()
         try {
             player.setAudioAttributes(audio)
-            player.setOnPreparedListener {
-                try {
-                    it.start()
-                } catch (_: IllegalStateException) {
-                    finished.complete(false)
-                }
-            }
+            player.setOnPreparedListener { it.start() }
             player.setOnCompletionListener { finished.complete(true) }
-            player.setOnErrorListener { _, _, _ ->
-                finished.complete(false)
-                true
-            }
+            player.setOnErrorListener { _, _, _ -> finished.complete(false) }
             player.setDataSource(url.toString())
             player.prepareAsync()
             return finished.await()
@@ -119,9 +98,10 @@ class Speaker(private val context: Context) {
     }
 
     fun close() {
-        if (closed) return
-        closed = true
         playing?.cancel()
         if (engine.isInitialized()) engine.value.shutdown()
     }
 }
+
+val Language.locale: Locale
+    get() = if (this == Language.ENGLISH) Locale.US else Locale.forLanguageTag("cs-CZ")

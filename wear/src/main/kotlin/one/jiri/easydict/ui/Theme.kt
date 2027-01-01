@@ -46,7 +46,7 @@ private val BlackAndWhite =
 private val Dimmed = BlackAndWhite.copy(primary = Color.Black, onPrimary = Color.White, surfaceContainer = Color.Black)
 
 @Composable
-fun WatchTheme(ambient: Boolean = false, content: @Composable () -> Unit) {
+fun WatchTheme(ambient: Boolean, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalReduceMotion provides true) {
         MaterialTheme(if (ambient) Dimmed else BlackAndWhite, content = content)
     }

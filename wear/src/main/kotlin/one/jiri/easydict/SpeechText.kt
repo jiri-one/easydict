@@ -2,7 +2,7 @@ package one.jiri.easydict
 
 import one.jiri.easydict.api.Language
 
-private val abbreviation = Regex("""(?<![A-Za-z0-9_])(sb|sth|st)(?![A-Za-z0-9_])\.?""")
+private val abbreviation = Regex("""\b(sb|sth|st)\b\.?""")
 private val slash = Regex("""(\S)\s*/\s*(?=(\S))""")
 private val spaces = Regex("""[\s/]+$|\s+""")
 

@@ -23,13 +23,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import java.io.IOException
 import java.io.Serializable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import one.jiri.easydict.api.Language
-import one.jiri.easydict.ui.AmbientScreen
 import one.jiri.easydict.ui.AnswerScreen
 import one.jiri.easydict.ui.MessageScreen
 import one.jiri.easydict.ui.PreparingScreen
@@ -48,9 +47,10 @@ private sealed interface Page : Serializable {
 }
 
 @Composable
-fun App(ambient: Boolean, tileLanguage: Language? = null, onTileHandled: () -> Unit = {}) {
+fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
     val context = LocalContext.current
     val recent = remember { Recent(context) }
+    val speaker = remember { Speaker(context) }
     var page by rememberSaveable { mutableStateOf<Page>(Page.Start) }
     var language by rememberSaveable { mutableStateOf(Language.ENGLISH) }
     var typed by rememberSaveable { mutableStateOf("") }
@@ -78,6 +78,7 @@ fun App(ambient: Boolean, tileLanguage: Language? = null, onTileHandled: () -> U
         page = Page.Typing
     }
 
+    DisposableEffect(speaker) { onDispose(speaker::close) }
     // The first start copies the dictionary, so it begins before anything is asked.
     ask(Unit) {}
     LaunchedEffect(tileLanguage) {
@@ -103,31 +104,8 @@ fun App(ambient: Boolean, tileLanguage: Language? = null, onTileHandled: () -> U
             }
 
             is Page.Word -> {
-                val result = ask(current) { it.answers(current.guesses, current.language) }
-                val answers = result?.getOrNull()
-                val answer = answers?.firstOrNull()
                 val again = if (current.typed) ::type else ({ listen(current.language) })
-                val read = rememberReader()
-                val list = rememberTransformingLazyColumnState()
-                LaunchedEffect(answer) { if (answer != null) recent.add(answer) }
-                when {
-                    result == null -> PreparingScreen { Words.progress(context) }
-                    answers == null -> MessageScreen(stringResource(R.string.no_dictionary), again, ::type)
-                    answer == null -> MessageScreen(stringResource(R.string.not_found, current.guesses.first()), again, ::type)
-                    ambient -> AmbientScreen(answer)
-                    else ->
-                        AnswerScreen(
-                            answers,
-                            list,
-                            if (current.typed) R.drawable.ic_keyboard else R.drawable.ic_mic,
-                            again,
-                            read,
-                        ) { chosen ->
-                            recent.replace(answer, chosen)
-                            val guesses = listOf(chosen.word) + (current.guesses - chosen.word)
-                            page = Page.Word(guesses, chosen.language)
-                        }
-                }
+                WordPage(current, ambient, recent, speaker, again, ::type) { page = it }
             }
 
             is Page.Problem -> MessageScreen(stringResource(current.message), { listen(language) }, ::type)
@@ -135,23 +113,24 @@ fun App(ambient: Boolean, tileLanguage: Language? = null, onTileHandled: () -> U
     }
 }
 
-/** Null until the dictionary answers. */
 @Composable
-private fun <T> ask(key: Any, question: (WordSearch) -> T): Result<T>? {
-    val context = LocalContext.current
-    return produceState<Result<T>?>(null, key) {
-        value = withContext(Dispatchers.IO) { runCatching { question(Words.open(context)) } }
-    }.value
-}
-
-@Composable
-private fun rememberReader(): (String, Language) -> Unit {
+private fun WordPage(
+    page: Page.Word,
+    ambient: Boolean,
+    recent: Recent,
+    speaker: Speaker,
+    onAgain: () -> Unit,
+    onType: () -> Unit,
+    onPage: (Page) -> Unit,
+) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    val speaker = remember { Speaker(context) }
-    DisposableEffect(speaker) { onDispose(speaker::close) }
-    return { text, language ->
+    val result = ask(page) { it.answers(page.guesses, page.language) }
+    val answers = result?.getOrNull()
+    val answer = answers?.firstOrNull()
+
+    fun read(text: String, language: Language) {
         scope.launch {
             if (!speaker.speak(text, language)) {
                 haptics.performHapticFeedback(HapticFeedbackType.Reject)
@@ -160,6 +139,31 @@ private fun rememberReader(): (String, Language) -> Unit {
             }
         }
     }
+
+    LaunchedEffect(answer) { if (answer != null) recent.add(answer) }
+    when {
+        result == null -> PreparingScreen { Words.progress(context) }
+        answers == null -> MessageScreen(stringResource(R.string.no_dictionary), onAgain, onType)
+        answer == null -> MessageScreen(stringResource(R.string.not_found, page.guesses.first()), onAgain, onType)
+        else -> {
+            val icon = if (page.typed) R.drawable.ic_keyboard else R.drawable.ic_mic
+            AnswerScreen(answers, ambient, icon, onAgain, ::read) { chosen ->
+                recent.replace(answer, chosen)
+                onPage(Page.Word(listOf(chosen.word) + (page.guesses - chosen.word), chosen.language))
+            }
+        }
+    }
+}
+
+/** Null until the dictionary answers, a failure when it does not fit in the watch. */
+@Composable
+private fun <T> ask(key: Any, question: (WordSearch) -> T): Result<T>? {
+    val context = LocalContext.current
+    return produceState<Result<T>?>(null, key) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { question(Words.open(context)) }.onFailure { if (it !is IOException) throw it }
+        }
+    }.value
 }
 
 private fun isOnline(context: Context): Boolean {

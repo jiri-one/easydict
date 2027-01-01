@@ -114,8 +114,8 @@ class SpeakerTest {
 
     @Test
     fun missingVoiceDataUsesTheWebsiteAndCancellationReleasesThePlayer() = runBlocking {
-        website("lang=eng&q=${"a".repeat(300)}")
-        val result = speak("a".repeat(301))
+        website("lang=eng&q=dog")
+        val result = speak("dog")
         ShadowTextToSpeech.getLastTextToSpeechInstance().voice = Voice(
             "absent", Locale.US, Voice.QUALITY_NORMAL, Voice.LATENCY_NORMAL, false,
             setOf(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED),

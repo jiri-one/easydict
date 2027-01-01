@@ -6,6 +6,7 @@ import java.io.RandomAccessFile
 import java.util.concurrent.CompletableFuture
 import one.jiri.easydict.api.Language.ENGLISH
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -29,7 +30,7 @@ class WordsTest {
         val size = context.assets.open("$asset.sqlite").use { it.available().toLong() }
         val database = context.getDatabasePath("easydict-${checksum.take(16)}.sqlite")
         val partial = File("${database.path}.api.partial")
-        assertEquals(0f, Words.progress(context))
+        assertNull(Words.progress(context))
         partial.mkdirs()
         assertThrows(IOException::class.java) { Words.open(context) }
         RandomAccessFile(partial, "rw").use { it.setLength(size / 2) }
@@ -38,7 +39,7 @@ class WordsTest {
         val second = Words.open(context)
         assertSame(first.get(), second)
         assertEquals(size, database.length())
-        assertEquals(1f, Words.progress(context))
+        assertNull(Words.progress(context))
         assertTrue("neochotný" in second.answers(listOf("Reluctant."), ENGLISH).single().translations)
     }
 }

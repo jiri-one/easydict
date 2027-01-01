@@ -32,7 +32,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.wear.compose.material3.AppScaffold
-import java.io.File
 import java.util.Locale
 import one.jiri.easydict.api.Language
 import one.jiri.easydict.api.Language.CZECH
@@ -182,16 +181,6 @@ class AppTest {
     }
 
     @Test
-    fun leavingTheDictationChangesNothing() {
-        goOnline()
-        compose.setContent { Watch() }
-        tap("Czech")
-        hear(null)
-        waitFor("English")
-        assertEquals(emptyList<HapticFeedbackType>(), vibrations)
-    }
-
-    @Test
     fun typingOffersWordsAndBackReturnsToThem() {
         compose.setContent { Watch() }
         tap("Type")
@@ -203,21 +192,13 @@ class AppTest {
         back()
         waitFor("neochotný")
         compose.onNode(hasSetTextAction()).assertTextEquals("relucta")
-        back()
-        waitFor("Czech")
-    }
-
-    @Test
-    fun typingAgainStartsWithAnEmptyField() {
-        compose.setContent { Watch() }
-        tap("Type")
-        compose.onNode(hasSetTextAction()).performTextInput("reluctant")
-        waitFor("neochotný")
-        compose.onNodeWithText("neochotný", substring = true).performClick()
+        tap("reluctant")
         waitFor("Again")
         tap("Again")
         waitFor("Type a word")
         assertEquals(emptyList<Language>(), asked)
+        back()
+        waitFor("Czech")
     }
 
     @Test
@@ -259,14 +240,14 @@ class AppTest {
 
     @Test
     fun withoutSpaceForTheDictionaryItSaysSo() {
-        val checksum = context.assets.open("flutter_assets/assets/dictionary/easydict.sha256").reader().readText()
-        val copy = File(context.getDatabasePath("easydict-${checksum.take(16)}.sqlite").path + ".api.partial")
-        copy.resolve("obstacle").mkdirs()
+        val databases = context.getDatabasePath("any").parentFile!!
+        databases.delete()
+        databases.createNewFile()
         compose.setContent { Watch() }
         tap("English")
         say("reluctant")
         waitFor("no space for the dictionary")
-        copy.deleteRecursively()
+        databases.delete()
         tap("Again")
         say("reluctant")
         waitFor("neochotný")

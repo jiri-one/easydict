@@ -1,7 +1,6 @@
 package one.jiri.easydict
 
 import android.content.Context
-import java.io.File
 import java.text.Normalizer
 import one.jiri.easydict.api.AndroidSqlReader
 import one.jiri.easydict.api.Dictionary
@@ -11,6 +10,7 @@ import one.jiri.easydict.api.NOTE_LABELS
 import one.jiri.easydict.api.SqlReader
 import one.jiri.easydict.api.dictionaryFile
 import org.json.JSONArray
+import org.json.JSONObject
 
 data class Answer(val word: String, val language: Language, val title: String, val translations: List<String>)
 
@@ -45,16 +45,19 @@ class WordSearch(private val reader: SqlReader) {
         val word = if (headword == guess || headword.equals(text, ignoreCase = true)) headword else text
         val bases = matches.keys.filter { dictionary.fold(it) != key }.distinctBy(dictionary::fold)
         val title = if (bases.isEmpty()) headword else "$headword → ${bases.joinToString()}"
-        val irregular = NOTE_LABELS.getValue("[neprav.]").second
-        val translations = kept.flatMap { (head, group) ->
-            group.getJSONArray("entries").objects().mapNotNull { entry ->
-                val translation = entry.getString("text")
-                val list = language.isVerbList(head, translation)
-                if (list && irregular in entry.getJSONArray("labels").strings()) null else translation
-            }
-        }.distinct()
+        val translations = kept.flatMap { it.value.translations(language) }.distinct()
         if (translations.isEmpty()) return null
         return Answer(word, language, title, translations)
+    }
+
+    private fun JSONObject.translations(language: Language): List<String> {
+        val irregular = NOTE_LABELS.getValue("[neprav.]").second
+        return getJSONArray("entries").objects()
+            .filterNot {
+                val labels = it.getJSONArray("labels").strings()
+                language.isVerbList(getString("headword"), it.getString("text"), irregular in labels)
+            }
+            .map { it.getString("text") }
     }
 
     fun suggestions(text: String): List<Answer> {
@@ -62,6 +65,8 @@ class WordSearch(private val reader: SqlReader) {
         if (query.isBlank()) return emptyList()
         val key = dictionary.fold(query)
         val exact = lookup(query, null)
+        // One or two letters begin tens of thousands of words.
+        if (key.length < 3) return listOfNotNull(exact)
         val order = compareBy<Pair<Answer, Int>> { (answer, _) -> dictionary.fold(answer.word) != key }
             .thenByDescending { (_, rank) -> rank }
         val prefixes = Language.entries.flatMap { startsWith(key, it) }.sortedWith(order)
@@ -84,7 +89,7 @@ class WordSearch(private val reader: SqlReader) {
         ) { row ->
             val word = row.text(0)!!
             val translation = row.text(2)!!
-            if (language.isVerbList(word, translation) && "[neprav.]" in row.text(4).orEmpty()) null
+            if (language.isVerbList(word, translation, "[neprav.]" in row.text(4).orEmpty())) null
             else Match(word, row.int(1), translation, row.int(3))
         }
         return rows.filterNotNull().groupBy { it.word }.map { (word, entries) ->
@@ -93,33 +98,26 @@ class WordSearch(private val reader: SqlReader) {
         }
     }
 
-    private fun Language.isVerbList(headword: String, translation: String): Boolean {
-        val czech = if (this == Language.ENGLISH) translation else headword
-        return czech.count { it == '/' } >= 2
-    }
-
-    private fun JSONArray.objects() = List(length(), ::getJSONObject)
-    private fun JSONArray.strings() = List(length(), ::getString)
+    /** The forms of an irregular verb, such as go/went/gone, stand on the Czech side. */
+    private fun Language.isVerbList(headword: String, translation: String, irregular: Boolean) =
+        irregular && (if (this == Language.ENGLISH) translation else headword).count { it == '/' } >= 2
 }
 
-object Words {
-    private const val ASSETS = "flutter_assets/assets/dictionary"
+internal fun JSONArray.objects() = List(length(), ::getJSONObject)
+internal fun JSONArray.strings() = List(length(), ::getString)
 
-    @Volatile
+object Words {
     private var search: WordSearch? = null
 
     @Synchronized
     fun open(context: Context): WordSearch =
         search ?: WordSearch(AndroidSqlReader(dictionaryFile(context))).also { search = it }
 
-    fun progress(context: Context): Float {
-        if (search != null) return 1f
-        val checksum = context.assets.open("$ASSETS/easydict.sha256").bufferedReader().use { it.readText() }
-        val target = context.getDatabasePath("easydict-${checksum.take(16)}.sqlite")
-        if (target.exists()) return 1f
-        val copied = File("${target.path}.api.partial").length()
-        if (copied == 0L) return 0f
-        val size = context.assets.open("$ASSETS/easydict.sqlite").use { it.available() }
-        return (copied.toFloat() / size).coerceIn(0f, 1f)
+    /** Null when the dictionary is not being copied. */
+    fun progress(context: Context): Float? {
+        val databases = context.getDatabasePath("any").parentFile
+        val copy = databases?.listFiles { file -> file.extension == "partial" }?.firstOrNull() ?: return null
+        val size = context.assets.open("flutter_assets/assets/dictionary/easydict.sqlite").use { it.available() }
+        return copy.length().toFloat() / size
     }
 }

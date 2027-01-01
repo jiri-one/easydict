@@ -17,7 +17,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.TimeSource
 import androidx.wear.compose.material3.TimeText
@@ -221,4 +220,4 @@ private fun Watch(ambient: Boolean = false, screen: @Composable () -> Unit) =
 
 @Composable
 private fun Answers(vararg answers: Answer) =
-    AnswerScreen(answers.toList(), rememberTransformingLazyColumnState(), R.drawable.ic_mic, {}, { _, _ -> }, {})
+    AnswerScreen(answers.toList(), ambient = false, R.drawable.ic_mic, {}, { _, _ -> }, {})

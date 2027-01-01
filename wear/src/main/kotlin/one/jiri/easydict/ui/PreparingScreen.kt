@@ -18,12 +18,12 @@ import one.jiri.easydict.R
 
 /** The first start copies the dictionary; otherwise it answers before this shows anything. */
 @Composable
-fun PreparingScreen(progress: () -> Float) {
+fun PreparingScreen(progress: () -> Float?) {
     val percent by
         produceState<Int?>(null) {
             while (true) {
                 delay(300)
-                value = (progress() * 100).toInt()
+                value = progress()?.let { (it * 100).toInt() }
             }
         }
     ScreenScaffold {
@@ -34,7 +34,7 @@ fun PreparingScreen(progress: () -> Float) {
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.titleLarge,
                 )
-                Text(stringResource(R.string.percent, it), style = MaterialTheme.typography.displayMedium)
+                Text("$it %", style = MaterialTheme.typography.displayMedium)
             }
         }
     }
