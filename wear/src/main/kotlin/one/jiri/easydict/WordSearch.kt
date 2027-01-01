@@ -79,7 +79,7 @@ class WordSearch(private val reader: SqlReader) {
         val rows = reader.select(
             "SELECT $head, ${head}_rank, $other, ${other}_rank, notes FROM entries " +
                 "WHERE $column >= ? AND $column < ? " +
-                "ORDER BY $column = ? DESC, ${head}_rank DESC, length($column), $column, id LIMIT 301",
+                "ORDER BY $column = ? DESC, ${head}_rank DESC, length($column), $column, id LIMIT 300",
             key, key + "\uDBFF\uDFFF", key,
         ) { row ->
             val word = row.text(0)!!
@@ -87,7 +87,7 @@ class WordSearch(private val reader: SqlReader) {
             if (language.isVerbList(word, translation) && "[neprav.]" in row.text(4).orEmpty()) null
             else Match(word, row.int(1), translation, row.int(3))
         }
-        return rows.take(300).filterNotNull().groupBy { it.word }.map { (word, entries) ->
+        return rows.filterNotNull().groupBy { it.word }.map { (word, entries) ->
             val translations = entries.sortedByDescending { it.translationRank }.map { it.translation }.distinct()
             Answer(word, language, word, translations) to entries.first().rank
         }

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="english">anglicky</string>
+    <string name="czech">česky</string>
+    <string name="type">Psát</string>
+    <string name="type_hint">Napiš slovo</string>
+    <string name="recent">Naposledy</string>
+    <string name="again">Znovu</string>
+    <string name="or">nebo</string>
+    <string name="preparing">Připravuje se slovník</string>
+    <string name="not_found">„%s“ ve slovníku není</string>
+    <string name="not_recognised">Nebylo rozumět</string>
+    <string name="dictation_needs_internet">Diktování potřebuje internet</string>
+    <string name="no_dictation">Hodinky nemají diktování</string>
+    <string name="no_dictionary">Na slovník chybí v hodinkách místo</string>
+    <string name="no_voice">Přečíst to teď nejde</string>
+    <string name="voice_needs_internet">Čtení nahlas potřebuje internet</string>
+    <string name="tile_first">Řekni slovo</string>
+    <string name="tile_description">Řekni slovo a přečti si jeho překlady</string>
+</resources>

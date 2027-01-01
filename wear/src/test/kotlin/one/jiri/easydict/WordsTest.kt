@@ -9,13 +9,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 class WordsTest {
+    @Before
+    fun forgetTheDictionary() = ReflectionHelpers.setStaticField(Words::class.java, "search", null)
+
     @Test
     fun retriesAFailedCopyAndSharesTheOpenedDictionary() {
         val context = RuntimeEnvironment.getApplication()

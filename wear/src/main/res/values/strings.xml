@@ -1,4 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">EasyDict</string>
+    <string name="percent" translatable="false">%d %%</string>
+    <string name="english">English</string>
+    <string name="czech">Czech</string>
+    <string name="type">Type</string>
+    <string name="type_hint">Type a word</string>
+    <string name="recent">Recent</string>
+    <string name="again">Again</string>
+    <string name="or">or</string>
+    <string name="preparing">Preparing the dictionary</string>
+    <string name="not_found">“%s” is not in the dictionary</string>
+    <string name="not_recognised">Didn’t catch that</string>
+    <string name="dictation_needs_internet">Dictation needs the internet</string>
+    <string name="no_dictation">This watch has no dictation</string>
+    <string name="no_dictionary">The watch has no space for the dictionary</string>
+    <string name="no_voice">It cannot be read aloud now</string>
+    <string name="voice_needs_internet">Reading aloud needs the internet</string>
+    <string name="tile_first">Say a word</string>
+    <string name="tile_description">Say a word and read its translations</string>
 </resources>

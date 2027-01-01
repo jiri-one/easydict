@@ -1,0 +1,67 @@
+package one.jiri.easydict.ui
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.Text
+import one.jiri.easydict.Answer
+import one.jiri.easydict.R
+
+/** The system keyboard covers the whole screen, the suggestions are seen once it is closed. */
+@Composable
+fun TypingScreen(text: String, suggestions: List<Answer>, onText: (String) -> Unit, onOpen: (Answer) -> Unit) {
+    val list = rememberTransformingLazyColumnState()
+    val field = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (text.isEmpty()) field.requestFocus() }
+    ScreenScaffold(list, contentPadding = PaddingValues(top = clockHeight() + 4.dp)) { padding ->
+        TransformingLazyColumn(state = list, contentPadding = padding) {
+            item {
+                BasicTextField(
+                    text,
+                    onText,
+                    Modifier.fillMaxWidth(0.72f).focusRequester(field),
+                    textStyle = MaterialTheme.typography.titleLarge.copy(Color.White, textAlign = TextAlign.Center),
+                    keyboardOptions =
+                        KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                    singleLine = true,
+                    cursorBrush = SolidColor(Color.White),
+                    decorationBox = { input ->
+                        Box(
+                            Modifier.border(1.dp, Outline, CircleShape).heightIn(48.dp).padding(horizontal = 16.dp),
+                            Alignment.Center,
+                        ) {
+                            if (text.isEmpty()) Text(stringResource(R.string.type_hint), color = Muted)
+                            input()
+                        }
+                    },
+                )
+            }
+            items(suggestions) { WordRow(it) { onOpen(it) } }
+        }
+    }
+}
