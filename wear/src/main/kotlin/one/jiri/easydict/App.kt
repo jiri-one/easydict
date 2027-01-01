@@ -105,11 +105,6 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
         show(Page.Typing)
     }
 
-    fun feelOnce() {
-        if (!felt) reject()
-        felt = true
-    }
-
     DisposableEffect(speaker) { onDispose(speaker::close) }
     // The first start copies the dictionary, so it begins before anything is asked.
     ask(Unit) {}
@@ -124,7 +119,16 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
     }
 
     key(page) {
-        when (val current = page) {
+        val current = page
+
+        fun feelOnce() {
+            // A dictation that outlived the app replaces the restored page before that page is felt.
+            if (current !== page) return
+            if (!felt) reject()
+            felt = true
+        }
+
+        when (current) {
             Page.Start ->
                 StartScreen(remember { recent.all() }, ::listen, ::type) { show(Page.Word(listOf(it.word), it.language)) }
 

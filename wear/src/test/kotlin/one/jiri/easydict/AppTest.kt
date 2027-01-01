@@ -12,6 +12,7 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
@@ -48,6 +49,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import one.jiri.easydict.api.Language
 import one.jiri.easydict.api.Language.CZECH
 import one.jiri.easydict.api.Language.ENGLISH
+import one.jiri.easydict.ui.MessageScreen
 import one.jiri.easydict.ui.WatchTheme
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -170,10 +172,11 @@ class AppTest {
         compose.waitForIdle()
     }
 
-    /** The system removed the app after the last [leave]. */
-    private fun restore() {
+    /** The system removed the app after the last [leave] and something may have [waited] for it. */
+    private fun restore(waited: () -> Unit = {}) {
         compose.runOnUiThread { state = null }
         compose.waitForIdle()
+        waited()
         saved.setDataPosition(0)
         val map = saved.readHashMap(javaClass.classLoader, String::class.java, List::class.java)
         state = SaveableStateRegistry(map) { true }
@@ -405,6 +408,30 @@ class AppTest {
         restore()
         waitFor("No entry for “qqqqq”")
         assertEquals(1, vibrations.size)
+    }
+
+    @Test
+    fun aDictationThatOutlivedTheAppDoesNotRepeatTheOldFailure() {
+        compose.setContent { Watch() }
+        tap("English")
+        say()
+        waitFor("Didn’t catch that")
+        tap("Again")
+        leave()
+        restore { say("pes") }
+        waitFor("dog")
+        assertEquals(1, vibrations.size)
+    }
+
+    @Test
+    fun aMessageIsFeltInItsFirstFrame() {
+        val order = mutableListOf<String>()
+        compose.setContent {
+            LaunchedEffect(Unit) { order += "after the frame" }
+            WatchTheme(ambient) { MessageScreen("qqqq", { order += "felt" }, {}, {}) }
+        }
+        compose.waitForIdle()
+        assertEquals("felt", order.first())
     }
 
     @Test
