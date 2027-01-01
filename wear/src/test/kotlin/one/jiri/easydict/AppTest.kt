@@ -26,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -79,7 +80,6 @@ class AppTest {
                 if (!hasDictation) throw ActivityNotFoundException()
                 asked += input as Language
                 request = requestCode
-                screen.lifecycle.currentState = Lifecycle.State.STARTED
             }
         }
 
@@ -118,8 +118,13 @@ class AppTest {
         compose.onNodeWithText(text, substring = true).assertIsDisplayed()
     }
 
+    private fun lookAway() {
+        screen.lifecycle.currentState = Lifecycle.State.STARTED
+    }
+
     private fun hear(guesses: List<String>?) =
         compose.runOnUiThread {
+            lookAway()
             recogniser.dispatchResult(request, guesses)
             lookAtTheWatch()
         }
@@ -154,15 +159,24 @@ class AppTest {
 
     @Test
     fun anotherGuessReplacesTheMisheardWord() {
-        compose.setContent { Watch() }
+        ShadowTextToSpeech.addLanguageAvailability(Locale.US)
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { Watch() }
         tap("English")
         say("led", "pes")
         waitFor("led → lead")
         assertEquals(listOf("led"), recentWords())
+        tap("led → lead")
         compose.onRoot().performTouchInput { swipeUp() }
         tap("pes")
         waitFor("dog")
+        val voice = shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
+        compose.runOnUiThread { voice.onInitListener.onInit(TextToSpeech.SUCCESS) }
+        assertEquals(null, voice.lastSpokenText)
         compose.waitUntil { recentWords() == listOf("pes") }
+        restoration.emulateSavedInstanceStateRestore()
+        waitFor("dog")
+        assertEquals(listOf("pes"), recentWords())
         compose.onRoot().performTouchInput { swipeUp() }
         waitFor("led → lead")
         tap("Again")
@@ -201,6 +215,9 @@ class AppTest {
         waitFor("Type a word")
         compose.onNode(hasSetTextAction()).performTextInput("qqqq")
         waitFor("No entry for “qqqq”")
+        assertEquals(4, vibrations.size)
+        compose.onNode(hasSetTextAction()).performImeAction()
+        compose.waitUntil { vibrations.size == 5 }
     }
 
     @Test
@@ -247,6 +264,13 @@ class AppTest {
         say("psa")
         waitFor("psa → pes")
         assertEquals(listOf(CZECH), asked)
+
+        lookAway()
+        tile = ENGLISH
+        compose.waitForIdle()
+        assertEquals(listOf(CZECH), asked)
+        lookAtTheWatch()
+        compose.waitUntil { asked == listOf(CZECH, ENGLISH) }
     }
 
     @Test

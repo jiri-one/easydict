@@ -8,16 +8,22 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -43,7 +49,12 @@ fun TypingScreen(
 ) {
     val list = rememberTransformingLazyColumnState()
     val field = remember { FocusRequester() }
+    val haptics = LocalHapticFeedback.current
+    var confirmed by remember(text) { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (text.isEmpty()) field.requestFocus() }
+    LaunchedEffect(confirmed, problem) {
+        if (confirmed && problem != null) haptics.performHapticFeedback(HapticFeedbackType.Reject)
+    }
     ScreenScaffold(list, contentPadding = PaddingValues(top = clockHeight() + 4.dp)) { padding ->
         TransformingLazyColumn(state = list, contentPadding = padding) {
             item {
@@ -54,6 +65,10 @@ fun TypingScreen(
                     textStyle = MaterialTheme.typography.titleLarge.copy(Color.White, textAlign = TextAlign.Center),
                     keyboardOptions =
                         KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions {
+                        confirmed = true
+                        defaultKeyboardAction(ImeAction.Done)
+                    },
                     singleLine = true,
                     cursorBrush = SolidColor(Color.White),
                     decorationBox = { input ->

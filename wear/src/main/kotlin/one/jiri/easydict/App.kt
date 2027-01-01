@@ -22,8 +22,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import java.io.IOException
 import java.io.Serializable
 import kotlinx.coroutines.Dispatchers
@@ -50,12 +49,14 @@ private sealed interface Page : Serializable {
 @Composable
 fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
     val context = LocalContext.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val recent = remember { Recent(context) }
     val speaker = remember { Speaker(context) }
     var page by rememberSaveable { mutableStateOf<Page>(Page.Start) }
     var language by rememberSaveable { mutableStateOf(Language.ENGLISH) }
     var typed by rememberSaveable { mutableStateOf("") }
+    // Inside key(page) it would be lost, because a restored page is another object.
+    var chosen by rememberSaveable(page) { mutableStateOf("") }
+    var ready by remember { mutableStateOf(false) }
 
     val dictation = rememberLauncherForActivityResult(Dictation()) { guesses ->
         page = when {
@@ -66,14 +67,21 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
         }
     }
 
+    LifecycleResumeEffect(Unit) {
+        ready = true
+        onPauseOrDispose { ready = false }
+    }
+
     fun listen(asked: Language) {
         // A second quick tap would open another dictation over the first one.
-        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        if (!ready) return
+        ready = false
         speaker.stop()
         language = asked
         try {
             dictation.launch(asked)
         } catch (_: ActivityNotFoundException) {
+            ready = true
             page = Page.Problem(R.string.no_dictation)
         }
     }
@@ -86,8 +94,8 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
     DisposableEffect(speaker) { onDispose(speaker::close) }
     // The first start copies the dictionary, so it begins before anything is asked.
     ask(Unit) {}
-    LaunchedEffect(tileLanguage) {
-        if (tileLanguage != null) {
+    LaunchedEffect(tileLanguage, ready) {
+        if (tileLanguage != null && ready) {
             onTileHandled()
             listen(tileLanguage)
         }
@@ -116,7 +124,10 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
 
             is Page.Word -> {
                 val again = if (current.typed) ::type else ({ listen(current.language) })
-                WordPage(current, ambient, recent, speaker, again, ::type)
+                WordPage(current, chosen, ambient, recent, speaker, again, ::type) {
+                    speaker.stop()
+                    chosen = it
+                }
             }
 
             is Page.Problem -> MessageScreen(stringResource(current.message), { listen(language) }, ::type)
@@ -127,16 +138,17 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
 @Composable
 private fun WordPage(
     page: Page.Word,
+    chosen: String,
     ambient: Boolean,
     recent: Recent,
     speaker: Speaker,
     onAgain: () -> Unit,
     onType: () -> Unit,
+    onChoose: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    var chosen by rememberSaveable { mutableStateOf("") }
     val result = ask(page) { it.answers(page.guesses, page.language) }
     val answers = result?.getOrNull()?.sortedBy { it.word != chosen }
     val answer = answers?.firstOrNull()
@@ -160,7 +172,7 @@ private fun WordPage(
             val icon = if (page.typed) R.drawable.ic_keyboard else R.drawable.ic_mic
             AnswerScreen(answers, ambient, icon, onAgain, ::read) {
                 recent.replace(answer, it)
-                chosen = it.word
+                onChoose(it.word)
             }
         }
     }
