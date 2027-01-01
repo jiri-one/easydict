@@ -29,24 +29,31 @@ class WordSearch(private val reader: SqlReader) {
         val language = Language.entries.first { it.iso == result.getString("from") }
         val text = Normalizer.normalize(result.getString("text"), Normalizer.Form.NFC)
         val key = dictionary.fold(text)
-        val keys = result.getJSONArray("baseForms").strings().map(dictionary::fold) + key
+        val baseForms = result.getJSONArray("baseForms").strings()
         val groups = result.getJSONArray("groups").objects().associateBy { it.getString("headword") }
-        val matches = groups.filterKeys { dictionary.fold(it) in keys }
+        val best = groups.keys.firstOrNull() ?: return null
+        // Czech "most" is not "mošt", but "zena" can only be "žena": the search puts another spelling first only then.
+        val anySpelling = language == Language.ENGLISH || dictionary.fold(best) == key && !best.equals(text, ignoreCase = true)
+        fun spelling(word: String) = if (anySpelling) dictionary.fold(word) else word.lowercase()
+        val spellings = (baseForms + text).map(::spelling)
+        val matches = groups.filterKeys { spelling(it) in spellings }
         val phrase = matches.isEmpty()
-        if (groups.isEmpty() || phrase && !phrases) return null
+        if (phrase && !phrases) return null
 
         val kept = if (phrase) groups.entries.take(1) else matches.entries
         val first = kept.first().key
+        val bases = baseForms.mapNotNull { base ->
+            matches.keys.find { it == base } ?: matches.keys.find { spelling(it) == spelling(base) }
+        }.distinct().sortedBy(matches.keys::indexOf)
         val headword = when {
             guess in matches -> guess
             phrase || dictionary.fold(first) == key -> first
-            first.first().isUpperCase() -> text.lowercase().replaceFirstChar { it.uppercase() }
+            bases.all { it.first().isUpperCase() } -> text.lowercase().replaceFirstChar { it.uppercase() }
             else -> text.lowercase()
         }
         // Asking for "může" again would lose the other readings of "muze".
         val word = if (headword == guess || headword.equals(text, ignoreCase = true)) headword else text
-        val bases = matches.keys.filter { dictionary.fold(it) != key }.distinctBy(dictionary::fold)
-        val title = if (bases.isEmpty()) headword else "$headword → ${bases.joinToString()}"
+        val title = (bases - headword).let { if (it.isEmpty()) headword else "$headword → ${it.joinToString()}" }
         val translations = kept.flatMap { it.value.translations(language) }.distinct()
         if (translations.isEmpty()) return null
         return Answer(word, language, title, translations)

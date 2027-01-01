@@ -3,6 +3,7 @@ package one.jiri.easydict
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
 import one.jiri.easydict.api.AndroidSqlReader
+import one.jiri.easydict.api.Language
 import one.jiri.easydict.api.Language.CZECH
 import one.jiri.easydict.api.Language.ENGLISH
 import org.junit.Assert.assertEquals
@@ -66,6 +67,26 @@ class WordSearchTest {
         val suggestion = search.suggestions("nove").single()
         assertEquals(Answer("nove", CZECH, "nově → nový", listOf("newly", "new")), suggestion)
         assertEquals(listOf(suggestion), search.answers(listOf(suggestion.word), suggestion.language))
+    }
+
+    @Test
+    fun tellsCzechWordsApartByTheirDiacritics() {
+        insert(
+            "INSERT INTO entries (eng,cze,eng_key,cze_key,eng_rank,cze_rank) VALUES " +
+                "('house','dům','house','dum',1,500)," +
+                "('home','domů','home','domu',1,500)," +
+                "('master','pán','master','pan',1,400)",
+            "INSERT INTO words SELECT 1, cze_key, id FROM entries WHERE cze IN ('dům','domů','pán')",
+            "INSERT INTO cs_forms_wiktionary VALUES ('domu','domu','dům'),('pani','páni','pan'),('pani','páni','pán')",
+        )
+        fun answer(word: String, language: Language = CZECH) =
+            search.answers(listOf(word), language).single().let { it.title to it.translations }
+        assertEquals("byt" to listOf("flat"), answer("byt"))
+        assertEquals("být" to listOf("be"), answer("Být"))
+        assertEquals("domu → dům" to listOf("house"), answer("domu"))
+        assertEquals("páni → pan, pán" to listOf("Mr", "Mr.", "master"), answer("páni"))
+        assertEquals("resume" to listOf("obnovit", "životopis"), answer("resume", ENGLISH))
+        assertEquals(listOf("byt", "být"), search.suggestions("byt").map { it.title })
     }
 
     @Test
