@@ -201,7 +201,7 @@ class AppTest {
         waitFor("No dictation on this watch")
         hasDictation = true
         tap("Again")
-        say()
+        hear(null)
         waitFor("Dictation needs the internet")
         setOnline(true)
         tap("Again")
