@@ -60,7 +60,7 @@ fun MaterialScope.tileLayout(last: Answer?): LayoutElement {
         if (last == null) {
             arrayOf(line(context.getString(R.string.tile_first), large))
         } else {
-            arrayOf(line(last.title, large), line(last.translations.joinToString(), BODY_LARGE, lines = lines))
+            arrayOf(line(last.headword, large), line(last.translations.joinToString(), BODY_LARGE, lines = lines))
         }
     return primaryLayout(
         titleSlot = { line(context.getString(if (last == null) R.string.app_name else R.string.recent), BODY_SMALL, Muted) },

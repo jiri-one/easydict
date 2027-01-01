@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -60,13 +61,19 @@ fun AnswerScreen(
         edgeButton = {
             // A swipe that starts on the button has to scroll the list too.
             val scroll = Modifier.scrollable(list, Orientation.Vertical, rememberOverscrollEffect(), reverseDirection = true)
-            AgainButton(againIcon, scroll, onAgain)
+            AgainButton(againIcon, Modifier.hiddenUntilReadable().then(scroll), onAgain)
         },
         contentPadding = PaddingValues(top = clockHeight()),
         edgeButtonSpacing = 8.dp,
     ) { padding ->
-        val titleHeight = with(LocalDensity.current) { titleStyle.lineHeight.toDp() } + gap
-        val left = screen - padding.calculateTopPadding() - padding.calculateBottomPadding() - titleHeight
+        val titleWidth = screen * 0.6f
+        val measurer = rememberTextMeasurer()
+        val titleHeight = with(LocalDensity.current) {
+            val constraints = Constraints(maxWidth = titleWidth.roundToPx())
+            val lines = measurer.measure(answer.title, titleStyle, constraints = constraints).lineCount
+            titleStyle.lineHeight.toDp() * minOf(lines, 2)
+        }
+        val left = screen - padding.calculateTopPadding() - padding.calculateBottomPadding() - titleHeight - gap
         val translations = translations(answer, onRead)
         TransformingLazyColumn(
             state = list,
@@ -77,7 +84,8 @@ fun AnswerScreen(
                 FitText(
                     answer.title,
                     titleStyle,
-                    Modifier.width(screen * 0.6f).clickable { onRead(answer.word, answer.language) },
+                    Modifier.width(titleWidth).clickable { onRead(answer.headword, answer.language) },
+                    maxLines = 2,
                 )
             }
             item {
@@ -95,6 +103,12 @@ fun AnswerScreen(
             }
         }
     }
+}
+
+/** The library shows an empty button where there is no room for its label. */
+private fun Modifier.hiddenUntilReadable() = layout { measurable, constraints ->
+    val button = measurable.measure(constraints)
+    layout(button.width, button.height) { if (button.height >= 40.dp.roundToPx()) button.place(0, 0) }
 }
 
 private fun translations(answer: Answer, onRead: (String, Language) -> Unit): AnnotatedString = buildAnnotatedString {

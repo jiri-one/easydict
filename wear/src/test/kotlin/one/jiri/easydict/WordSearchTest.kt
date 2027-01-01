@@ -101,6 +101,16 @@ class WordSearchTest {
     }
 
     @Test
+    fun suggestsAWordKnownInBothLanguagesTwiceHeadwordsFirst() {
+        assertEquals(listOf("led", "led → lead"), search.suggestions("led").map { it.title })
+        insert(
+            "INSERT INTO entries (eng,cze,eng_key,cze_key,eng_rank,cze_rank) VALUES ('PSA','rozbor','psa','rozbor',1,1)",
+            "INSERT INTO words SELECT 0, 'psa', id FROM entries WHERE eng = 'PSA'",
+        )
+        assertEquals(listOf("PSA", "psa → pes"), search.suggestions("psa").map { it.title })
+    }
+
+    @Test
     fun ranksBothLanguagesTogetherAfterExactWordsAndRanksTheirTranslations() {
         insert(
             "INSERT INTO entries (eng,cze,eng_key,cze_key,eng_rank,cze_rank) VALUES " +

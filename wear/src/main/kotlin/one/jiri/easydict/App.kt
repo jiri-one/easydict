@@ -22,6 +22,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.io.IOException
 import java.io.Serializable
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +50,7 @@ private sealed interface Page : Serializable {
 @Composable
 fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
     val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val recent = remember { Recent(context) }
     val speaker = remember { Speaker(context) }
     var page by rememberSaveable { mutableStateOf<Page>(Page.Start) }
@@ -64,6 +67,9 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
     }
 
     fun listen(asked: Language) {
+        // A second quick tap would open another dictation over the first one.
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        speaker.stop()
         language = asked
         try {
             dictation.launch(asked)
@@ -96,15 +102,21 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
                 StartScreen(remember { recent.all() }, ::listen, ::type) { page = Page.Word(listOf(it.word), it.language) }
 
             Page.Typing -> {
-                val suggestions = ask(typed) { it.suggestions(typed) }?.getOrNull().orEmpty()
-                TypingScreen(typed, suggestions, onText = { typed = it }) {
+                val result = ask(typed) { it.suggestions(typed) }
+                val suggestions = result?.getOrNull()
+                val problem = when {
+                    result?.isFailure == true -> stringResource(R.string.no_dictionary)
+                    typed.isNotBlank() && suggestions?.isEmpty() == true -> stringResource(R.string.not_found, typed.trim())
+                    else -> null
+                }
+                TypingScreen(typed, suggestions.orEmpty(), problem, onText = { typed = it }) {
                     page = Page.Word(listOf(it.word), it.language, typed = true)
                 }
             }
 
             is Page.Word -> {
                 val again = if (current.typed) ::type else ({ listen(current.language) })
-                WordPage(current, ambient, recent, speaker, again, ::type) { page = it }
+                WordPage(current, ambient, recent, speaker, again, ::type)
             }
 
             is Page.Problem -> MessageScreen(stringResource(current.message), { listen(language) }, ::type)
@@ -120,13 +132,13 @@ private fun WordPage(
     speaker: Speaker,
     onAgain: () -> Unit,
     onType: () -> Unit,
-    onPage: (Page) -> Unit,
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
+    var chosen by rememberSaveable { mutableStateOf("") }
     val result = ask(page) { it.answers(page.guesses, page.language) }
-    val answers = result?.getOrNull()
+    val answers = result?.getOrNull()?.sortedBy { it.word != chosen }
     val answer = answers?.firstOrNull()
 
     fun read(text: String, language: Language) {
@@ -144,11 +156,11 @@ private fun WordPage(
         result == null -> PreparingScreen { Words.progress(context) }
         answers == null -> MessageScreen(stringResource(R.string.no_dictionary), onAgain, onType)
         answer == null -> MessageScreen(stringResource(R.string.not_found, page.guesses.first()), onAgain, onType)
-        else -> {
+        else -> key(answer) {
             val icon = if (page.typed) R.drawable.ic_keyboard else R.drawable.ic_mic
-            AnswerScreen(answers, ambient, icon, onAgain, ::read) { chosen ->
-                recent.replace(answer, chosen)
-                onPage(Page.Word(listOf(chosen.word) + (page.guesses - chosen.word), chosen.language))
+            AnswerScreen(answers, ambient, icon, onAgain, ::read) {
+                recent.replace(answer, it)
+                chosen = it.word
             }
         }
     }
@@ -156,9 +168,9 @@ private fun WordPage(
 
 /** Null until the dictionary answers, a failure when it does not fit in the watch. */
 @Composable
-private fun <T> ask(key: Any, question: (WordSearch) -> T): Result<T>? {
+private fun <T> ask(input: Any, question: (WordSearch) -> T): Result<T>? = key(input) {
     val context = LocalContext.current
-    return produceState<Result<T>?>(null, key) {
+    produceState<Result<T>?>(null) {
         value = withContext(Dispatchers.IO) {
             runCatching { question(Words.open(context)) }.onFailure { if (it !is IOException) throw it }
         }

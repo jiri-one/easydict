@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.TimeSource
@@ -45,6 +46,8 @@ import org.robolectric.RuntimeEnvironment
 
 private val short = Answer("okap", CZECH, "okap", listOf("gutter", "drainpipe"))
 private val typical = Answer("reluctant", ENGLISH, "reluctant", listOf("neochotný", "zdráhavý", "odporující"))
+private val inflected =
+    Answer("nepotřeboval", CZECH, "nepotřeboval → potřebovat", listOf("need", "want", "require"))
 private val long =
     Answer(
         "better",
@@ -83,6 +86,9 @@ class ScreensTest(private val language: String, private val size: Int, private v
     fun answer() = check("answer") { Answers(typical) }
 
     @Test
+    fun answerInflected() = check("answer_inflected") { Answers(inflected) }
+
+    @Test
     fun answerLong() = check("answer_long", list = true) { Answers(long) }
 
     @Test
@@ -95,7 +101,13 @@ class ScreensTest(private val language: String, private val size: Int, private v
     fun answerOthersEnd() = check("answer_others_end", scrolled = true) { Answers(typical, short, long) }
 
     @Test
-    fun typing() = check("typing", list = true) { TypingScreen("relu", listOf(typical, short, long), {}, {}) }
+    fun typing() = check("typing", list = true) { TypingScreen("relu", listOf(typical, short, long), null, {}, {}) }
+
+    @Test
+    fun typingUnknown() =
+        check("typing_unknown") {
+            TypingScreen("relucta", emptyList(), stringResource(R.string.not_found, "relucta"), {}, {})
+        }
 
     @Test
     fun preparing() {
@@ -127,6 +139,9 @@ class ScreensTest(private val language: String, private val size: Int, private v
     fun ambient() = check("ambient", ambient = true) { AmbientScreen(typical) }
 
     @Test
+    fun ambientInflected() = check("ambient_inflected", ambient = true) { AmbientScreen(inflected) }
+
+    @Test
     fun ambientLong() = check("ambient_long", ambient = true) { AmbientScreen(long) }
 
     @Test
@@ -134,6 +149,9 @@ class ScreensTest(private val language: String, private val size: Int, private v
 
     @Test
     fun tile() = checkTile("tile", short)
+
+    @Test
+    fun tileInflected() = checkTile("tile_inflected", inflected)
 
     @Test
     fun tileLong() = checkTile("tile_long", long)
@@ -187,7 +205,9 @@ class ScreensTest(private val language: String, private val size: Int, private v
                 if (list && bottom > radius) continue
                 lines++
                 val label = "“${text.layoutInput.text}” in $language, $size dp, font $fontScale"
-                assertFalse("$label does not fit", text.isLineEllipsized(line) && text.layoutInput.maxLines == 1)
+                // Only the texts of FitText promise to be whole.
+                val whole = text.layoutInput.style.lineBreak == LineBreak.Heading
+                assertFalse("$label does not fit", whole && text.isLineEllipsized(line))
                 val top = bottom - 0.7f * (text.getLineBottom(line) - text.getLineTop(line))
                 for (x in listOf(text.getLineLeft(line), text.getLineRight(line))) {
                     for (y in listOf(top, bottom)) {

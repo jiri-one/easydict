@@ -106,8 +106,12 @@ class Speaker(private val context: Context) {
         }
     }
 
-    fun close() {
+    fun stop() {
         playing?.cancel()
+    }
+
+    fun close() {
+        stop()
         if (engine.isInitialized()) engine.value.shutdown()
     }
 }

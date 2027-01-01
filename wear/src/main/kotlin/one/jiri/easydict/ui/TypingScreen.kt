@@ -34,7 +34,13 @@ import one.jiri.easydict.R
 
 /** The system keyboard covers the whole screen, the suggestions are seen once it is closed. */
 @Composable
-fun TypingScreen(text: String, suggestions: List<Answer>, onText: (String) -> Unit, onOpen: (Answer) -> Unit) {
+fun TypingScreen(
+    text: String,
+    suggestions: List<Answer>,
+    problem: String?,
+    onText: (String) -> Unit,
+    onOpen: (Answer) -> Unit,
+) {
     val list = rememberTransformingLazyColumnState()
     val field = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (text.isEmpty()) field.requestFocus() }
@@ -60,6 +66,16 @@ fun TypingScreen(text: String, suggestions: List<Answer>, onText: (String) -> Un
                         }
                     },
                 )
+            }
+            if (problem != null) {
+                item {
+                    FitText(
+                        problem,
+                        MaterialTheme.typography.titleMedium,
+                        Modifier.fillMaxWidth(0.8f).padding(top = 12.dp),
+                        maxLines = 4,
+                    )
+                }
             }
             items(suggestions) { WordRow(it, onOpen) }
         }

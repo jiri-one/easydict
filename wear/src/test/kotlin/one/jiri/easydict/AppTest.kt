@@ -30,6 +30,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.core.app.ActivityOptionsCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.wear.compose.material3.AppScaffold
 import java.util.Locale
 import one.jiri.easydict.api.Language
@@ -60,6 +64,8 @@ class AppTest {
     private var hasDictation = true
     private var request = 0
 
+    private val screen = object : LifecycleOwner { override val lifecycle = LifecycleRegistry(this) }
+
     private val recogniser =
         object : ActivityResultRegistry(), ActivityResultRegistryOwner {
             override val activityResultRegistry = this
@@ -73,6 +79,7 @@ class AppTest {
                 if (!hasDictation) throw ActivityNotFoundException()
                 asked += input as Language
                 request = requestCode
+                screen.lifecycle.currentState = Lifecycle.State.STARTED
             }
         }
 
@@ -81,6 +88,11 @@ class AppTest {
 
     @Before
     fun forgetTheDictionary() = ReflectionHelpers.setStaticField(Words::class.java, "search", null)
+
+    @Before
+    fun lookAtTheWatch() {
+        screen.lifecycle.currentState = Lifecycle.State.RESUMED
+    }
 
     @Composable
     private fun Watch() {
@@ -92,6 +104,7 @@ class AppTest {
             }
         CompositionLocalProvider(
             LocalActivityResultRegistryOwner provides recogniser,
+            LocalLifecycleOwner provides screen,
             LocalHapticFeedback provides haptics,
         ) {
             WatchTheme(ambient) { AppScaffold { App(ambient, tile, onTileHandled = { tile = null }) } }
@@ -105,7 +118,11 @@ class AppTest {
         compose.onNodeWithText(text, substring = true).assertIsDisplayed()
     }
 
-    private fun hear(guesses: List<String>?) = compose.runOnUiThread { recogniser.dispatchResult(request, guesses) }
+    private fun hear(guesses: List<String>?) =
+        compose.runOnUiThread {
+            recogniser.dispatchResult(request, guesses)
+            lookAtTheWatch()
+        }
 
     private fun say(vararg guesses: String) = hear(guesses.toList())
 
@@ -139,15 +156,25 @@ class AppTest {
     fun anotherGuessReplacesTheMisheardWord() {
         compose.setContent { Watch() }
         tap("English")
-        say("thorough", "reluctant")
-        waitFor("thorough")
-        assertEquals(listOf("thorough"), recentWords())
+        say("led", "pes")
+        waitFor("led → lead")
+        assertEquals(listOf("led"), recentWords())
         compose.onRoot().performTouchInput { swipeUp() }
-        tap("reluctant")
-        waitFor("neochotný")
-        compose.waitUntil { recentWords() == listOf("reluctant") }
+        tap("pes")
+        waitFor("dog")
+        compose.waitUntil { recentWords() == listOf("pes") }
         compose.onRoot().performTouchInput { swipeUp() }
-        waitFor("thorough")
+        waitFor("led → lead")
+        tap("Again")
+        assertEquals(listOf(ENGLISH, ENGLISH), asked)
+    }
+
+    @Test
+    fun aSecondQuickTapOpensNoOtherDictation() {
+        compose.setContent { Watch() }
+        tap("English")
+        tap("Czech")
+        assertEquals(listOf(ENGLISH), asked)
     }
 
     @Test
@@ -172,6 +199,8 @@ class AppTest {
         assertEquals(List(4) { HapticFeedbackType.Reject }, vibrations)
         tap("Type")
         waitFor("Type a word")
+        compose.onNode(hasSetTextAction()).performTextInput("qqqq")
+        waitFor("“qqqq” is not in the dictionary")
     }
 
     @Test
@@ -241,9 +270,10 @@ class AppTest {
         tap("English")
         say("reluctant")
         waitFor("no space for the dictionary")
+        tap("Type")
+        waitFor("no space for the dictionary")
         databases.delete()
-        tap("Again")
-        say("reluctant")
+        compose.onNode(hasSetTextAction()).performTextInput("relucta")
         waitFor("neochotný")
     }
 
@@ -252,20 +282,23 @@ class AppTest {
         ShadowTextToSpeech.addLanguageAvailability(Locale.US)
         ShadowTextToSpeech.addLanguageAvailability(Locale.forLanguageTag("cs-CZ"))
         compose.setContent { Watch() }
-        tap("English")
-        say("reluctant")
-        waitFor("neochotný")
-        tap("reluctant")
+        tap("Czech")
+        say("zena")
+        waitFor("woman")
+        tap("žena")
+        tap("Again")
         val voice = shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
         compose.runOnUiThread { voice.onInitListener.onInit(TextToSpeech.SUCCESS) }
-        assertEquals("reluctant", voice.lastSpokenText)
-        compose.onNodeWithText("neochotný", substring = true).performFirstLinkClick()
+        assertEquals(null, voice.lastSpokenText)
+        tap("žena")
+        assertEquals("žena", voice.lastSpokenText)
+        compose.onNodeWithText("woman", substring = true).performFirstLinkClick()
         compose.waitUntil { voice.spokenTextList.size == 2 }
-        assertEquals(Locale.forLanguageTag("cs-CZ"), voice.currentLanguage)
+        assertEquals(Locale.US, voice.currentLanguage)
 
         ShadowTextToSpeech.reset()
         setOnline(false)
-        tap("reluctant")
+        tap("žena")
         compose.waitUntil { ShadowToast.getTextOfLatestToast() == "Reading aloud needs the internet" }
         assertEquals(listOf(HapticFeedbackType.Reject), vibrations)
     }

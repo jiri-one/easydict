@@ -12,17 +12,19 @@ import one.jiri.easydict.api.dictionaryFile
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Answer(val word: String, val language: Language, val title: String, val translations: List<String>)
+data class Answer(val word: String, val language: Language, val title: String, val translations: List<String>) {
+    val headword get() = title.substringBefore(" → ")
+}
 
 class WordSearch(private val reader: SqlReader) {
     private val dictionary = Dictionary(reader)
 
     fun answers(words: List<String>, language: Language): List<Answer> =
-        words.take(5).mapNotNull { lookup(it, language) }
+        words.take(5).mapNotNull { lookup(it, language, phrases = true) }
             .sortedBy { it.language != language }
             .distinctBy { it.translations.toSet() }
 
-    private fun lookup(guess: String, expected: Language?): Answer? {
+    private fun lookup(guess: String, expected: Language, phrases: Boolean): Answer? {
         val result = Lookup.find(dictionary, guess, expected).toJson("en")
         val language = Language.entries.first { it.iso == result.getString("from") }
         val text = Normalizer.normalize(result.getString("text"), Normalizer.Form.NFC)
@@ -31,7 +33,7 @@ class WordSearch(private val reader: SqlReader) {
         val groups = result.getJSONArray("groups").objects().associateBy { it.getString("headword") }
         val matches = groups.filterKeys { dictionary.fold(it) in keys }
         val phrase = matches.isEmpty()
-        if (groups.isEmpty() || phrase && expected == null) return null
+        if (groups.isEmpty() || phrase && !phrases) return null
 
         val kept = if (phrase) groups.entries.take(1) else matches.entries
         val first = kept.first().key
@@ -64,14 +66,16 @@ class WordSearch(private val reader: SqlReader) {
         val query = Normalizer.normalize(text.trim(), Normalizer.Form.NFC)
         if (query.isBlank()) return emptyList()
         val key = dictionary.fold(query)
-        val exact = lookup(query, null)
+        val exact = Language.entries.mapNotNull { lookup(query, it, phrases = false) }
+            .sortedBy { it.title != it.headword }
+            .distinctBy { it.language }
         // One or two letters begin tens of thousands of words.
-        if (key.length < 3) return listOfNotNull(exact)
+        if (key.length < 3) return exact
         val order = compareBy<Pair<Answer, Int>> { (answer, _) -> dictionary.fold(answer.word) != key }
             .thenByDescending { (_, rank) -> rank }
         val prefixes = Language.entries.flatMap { startsWith(key, it) }.sortedWith(order)
-        return (listOfNotNull(exact) + prefixes.map { it.first })
-            .distinctBy { it.language to it.title.substringBefore(" → ") }
+        return (exact + prefixes.map { it.first })
+            .distinctBy { it.language to it.headword }
             .take(20)
     }
 
