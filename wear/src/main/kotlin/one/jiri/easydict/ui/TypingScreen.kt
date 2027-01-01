@@ -50,17 +50,24 @@ fun TypingScreen(
     val list = rememberTransformingLazyColumnState()
     val field = remember { FocusRequester() }
     val haptics = LocalHapticFeedback.current
-    var confirmed by remember(text) { mutableStateOf(false) }
+    var confirmed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (text.isEmpty()) field.requestFocus() }
     LaunchedEffect(confirmed, problem) {
-        if (confirmed && problem != null) haptics.performHapticFeedback(HapticFeedbackType.Reject)
+        if (confirmed && problem != null) {
+            haptics.performHapticFeedback(HapticFeedbackType.Reject)
+            confirmed = false
+        }
     }
     ScreenScaffold(list, contentPadding = PaddingValues(top = clockHeight() + 4.dp)) { padding ->
         TransformingLazyColumn(state = list, contentPadding = padding) {
             item {
                 BasicTextField(
                     text,
-                    onText,
+                    {
+                        // Not remember(text), because the last letters can come together with Done.
+                        confirmed = false
+                        onText(it)
+                    },
                     Modifier.fillMaxWidth(0.72f).focusRequester(field),
                     textStyle = MaterialTheme.typography.titleLarge.copy(Color.White, textAlign = TextAlign.Center),
                     keyboardOptions =

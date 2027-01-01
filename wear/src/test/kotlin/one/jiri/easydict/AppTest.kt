@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
@@ -30,6 +31,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.AnnotatedString
 import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -42,6 +44,7 @@ import one.jiri.easydict.api.Language.CZECH
 import one.jiri.easydict.api.Language.ENGLISH
 import one.jiri.easydict.ui.WatchTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -195,7 +198,8 @@ class AppTest {
     @Test
     fun everyFailureSaysWhy() {
         setOnline(false)
-        compose.setContent { Watch() }
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { Watch() }
         hasDictation = false
         tap("Czech")
         waitFor("No dictation on this watch")
@@ -203,22 +207,41 @@ class AppTest {
         tap("Again")
         hear(null)
         waitFor("Dictation needs the internet")
+        tap("Again")
+        say()
+        waitFor("Dictation needs the internet")
         setOnline(true)
         tap("Again")
         say()
         waitFor("Didn’t catch that")
+        restoration.emulateSavedInstanceStateRestore()
+        waitFor("Didn’t catch that")
+        tile = ENGLISH
+        compose.waitForIdle()
+        hear(null)
         tap("Again")
         say("qqqq")
         waitFor("No entry for “qqqq”")
-        assertEquals(listOf(CZECH, CZECH, CZECH), asked)
-        assertEquals(List(4) { HapticFeedbackType.Reject }, vibrations)
+        restoration.emulateSavedInstanceStateRestore()
+        waitFor("No entry for “qqqq”")
+        assertEquals(listOf(CZECH, CZECH, CZECH, ENGLISH, CZECH), asked)
+        assertEquals(List(5) { HapticFeedbackType.Reject }, vibrations)
         tap("Type")
         waitFor("Type a word")
         compose.onNode(hasSetTextAction()).performTextInput("qqqq")
         waitFor("No entry for “qqqq”")
-        assertEquals(4, vibrations.size)
+        assertEquals(5, vibrations.size)
         compose.onNode(hasSetTextAction()).performImeAction()
-        compose.waitUntil { vibrations.size == 5 }
+        compose.waitUntil { vibrations.size == 6 }
+        compose.onNode(hasSetTextAction()).performTextInput("q")
+        waitFor("No entry for “qqqqq”")
+        assertEquals(6, vibrations.size)
+        val field = compose.onNode(hasSetTextAction()).fetchSemanticsNode().config
+        compose.runOnUiThread {
+            assertTrue(field[SemanticsActions.SetText].action!!(AnnotatedString("qqqqqq")))
+            assertTrue(field[SemanticsActions.OnImeAction].action!!())
+        }
+        compose.waitUntil { vibrations.size == 7 }
     }
 
     @Test

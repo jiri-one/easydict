@@ -43,7 +43,7 @@ private sealed interface Page : Serializable {
     // Not data classes, so that the same word or problem once more is asked and felt again.
     class Word(val guesses: List<String>, val language: Language, val typed: Boolean = false) : Page
 
-    class Problem(@param:StringRes val message: Int) : Page
+    class Problem(@param:StringRes val message: Int, val language: Language) : Page
 }
 
 @Composable
@@ -52,6 +52,8 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
     val recent = remember { Recent(context) }
     val speaker = remember { Speaker(context) }
     var page by rememberSaveable { mutableStateOf<Page>(Page.Start) }
+    // Its failure was already felt before the system stopped the app.
+    val restored = remember { page }
     var language by rememberSaveable { mutableStateOf(Language.ENGLISH) }
     var typed by rememberSaveable { mutableStateOf("") }
     // Inside key(page) it would be lost, because a restored page is another object.
@@ -63,8 +65,8 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
             !guesses.isNullOrEmpty() -> Page.Word(guesses, language)
             // Google can recognise English offline, so closing it says nothing about the network.
             guesses == null && (language == Language.ENGLISH || isOnline(context)) -> page
-            isOnline(context) -> Page.Problem(R.string.not_recognised)
-            else -> Page.Problem(R.string.dictation_needs_internet)
+            isOnline(context) -> Page.Problem(R.string.not_recognised, language)
+            else -> Page.Problem(R.string.dictation_needs_internet, language)
         }
     }
 
@@ -83,7 +85,7 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
             dictation.launch(asked)
         } catch (_: ActivityNotFoundException) {
             ready = true
-            page = Page.Problem(R.string.no_dictation)
+            page = Page.Problem(R.string.no_dictation, asked)
         }
     }
 
@@ -125,13 +127,14 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
 
             is Page.Word -> {
                 val again = if (current.typed) ::type else ({ listen(current.language) })
-                WordPage(current, chosen, ambient, recent, speaker, again, ::type) {
+                WordPage(current, current === restored, chosen, ambient, recent, speaker, again, ::type) {
                     speaker.stop()
                     chosen = it
                 }
             }
 
-            is Page.Problem -> MessageScreen(stringResource(current.message), { listen(language) }, ::type)
+            is Page.Problem ->
+                MessageScreen(stringResource(current.message), { listen(current.language) }, ::type, current === restored)
         }
     }
 }
@@ -139,6 +142,7 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
 @Composable
 private fun WordPage(
     page: Page.Word,
+    felt: Boolean,
     chosen: String,
     ambient: Boolean,
     recent: Recent,
@@ -167,8 +171,8 @@ private fun WordPage(
     LaunchedEffect(answer) { if (answer != null) recent.add(answer) }
     when {
         result == null -> PreparingScreen { Words.progress(context) }
-        answers == null -> MessageScreen(stringResource(R.string.no_dictionary), onAgain, onType)
-        answer == null -> MessageScreen(stringResource(R.string.not_found, page.guesses.first()), onAgain, onType)
+        answers == null -> MessageScreen(stringResource(R.string.no_dictionary), onAgain, onType, felt)
+        answer == null -> MessageScreen(stringResource(R.string.not_found, page.guesses.first()), onAgain, onType, felt)
         else -> key(answer) {
             val icon = if (page.typed) R.drawable.ic_keyboard else R.drawable.ic_mic
             AnswerScreen(answers, ambient, icon, onAgain, ::read) {

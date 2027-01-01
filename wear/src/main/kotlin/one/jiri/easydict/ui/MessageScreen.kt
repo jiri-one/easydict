@@ -16,9 +16,9 @@ import androidx.wear.compose.material3.ScreenScaffold
 import one.jiri.easydict.R
 
 @Composable
-fun MessageScreen(message: String, onAgain: () -> Unit, onType: () -> Unit) {
+fun MessageScreen(message: String, onAgain: () -> Unit, onType: () -> Unit, felt: Boolean = false) {
     val haptics = LocalHapticFeedback.current
-    LaunchedEffect(Unit) { haptics.performHapticFeedback(HapticFeedbackType.Reject) }
+    LaunchedEffect(Unit) { if (!felt) haptics.performHapticFeedback(HapticFeedbackType.Reject) }
     ScreenScaffold {
         Column(Modifier.fillMaxSize().padding(top = clockHeight()), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.weight(1f), Arrangement.Center, Alignment.CenterHorizontally) {
