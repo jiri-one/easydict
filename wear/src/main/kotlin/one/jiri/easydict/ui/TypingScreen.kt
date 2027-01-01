@@ -25,8 +25,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -50,14 +48,14 @@ fun TypingScreen(
 ) {
     val list = rememberTransformingLazyColumnState()
     val field = remember { FocusRequester() }
-    val haptics = LocalHapticFeedback.current
+    val reject = rejectWhenSeen()
     val text = typed.text.toString()
     // Letters sent in one batch with Done come after it, so the confirmed text is read with the next frame.
     var done by rememberSaveable { mutableStateOf(false) }
     var confirmed by rememberSaveable { mutableStateOf("") }
     val awaited = (done || confirmed == text) && text.isNotEmpty()
     SideEffect {
-        if (awaited && problem != null) haptics.performHapticFeedback(HapticFeedbackType.Reject)
+        if (awaited && problem != null) reject()
         confirmed = if (awaited && problem == null) text else ""
         done = false
     }

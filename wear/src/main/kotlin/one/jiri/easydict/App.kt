@@ -20,9 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import java.io.IOException
@@ -36,6 +34,7 @@ import one.jiri.easydict.ui.MessageScreen
 import one.jiri.easydict.ui.PreparingScreen
 import one.jiri.easydict.ui.StartScreen
 import one.jiri.easydict.ui.TypingScreen
+import one.jiri.easydict.ui.rejectWhenSeen
 
 private sealed interface Page : Serializable {
     data object Start : Page
@@ -51,7 +50,7 @@ private sealed interface Page : Serializable {
 @Composable
 fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
     val context = LocalContext.current
-    val haptics = LocalHapticFeedback.current
+    val reject = rejectWhenSeen()
     val recent = remember { Recent(context) }
     val speaker = remember { Speaker(context) }
     var page by rememberSaveable { mutableStateOf<Page>(Page.Start) }
@@ -107,7 +106,7 @@ fun App(ambient: Boolean, tileLanguage: Language?, onTileHandled: () -> Unit) {
     }
 
     fun feelOnce() {
-        if (!felt) haptics.performHapticFeedback(HapticFeedbackType.Reject)
+        if (!felt) reject()
         felt = true
     }
 
@@ -170,7 +169,7 @@ private fun WordPage(
     onChoose: (String) -> Unit,
 ) {
     val context = LocalContext.current
-    val haptics = LocalHapticFeedback.current
+    val reject = rejectWhenSeen()
     val scope = rememberCoroutineScope()
     val result = ask(page) { it.answers(page.guesses, page.language) }
     val answers = result?.getOrNull()?.sortedBy { it.word != chosen }
@@ -179,7 +178,7 @@ private fun WordPage(
     fun read(text: String, language: Language) {
         scope.launch {
             if (!speaker.speak(text, language)) {
-                haptics.performHapticFeedback(HapticFeedbackType.Reject)
+                reject()
                 val reason = if (isOnline(context)) R.string.no_voice else R.string.voice_needs_internet
                 Toast.makeText(context, reason, Toast.LENGTH_SHORT).show()
             }

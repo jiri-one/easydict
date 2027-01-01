@@ -44,6 +44,7 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.wear.compose.material3.AppScaffold
 import java.util.Locale
+import kotlinx.coroutines.test.StandardTestDispatcher
 import one.jiri.easydict.api.Language
 import one.jiri.easydict.api.Language.CZECH
 import one.jiri.easydict.api.Language.ENGLISH
@@ -70,6 +71,7 @@ class AppTest {
     private var ambient by mutableStateOf(false)
     private var tile by mutableStateOf<Language?>(null)
     private var state by mutableStateOf<SaveableStateRegistry?>(SaveableStateRegistry(null) { true })
+    private val saved = Parcel.obtain()
     private var hasDictation = true
     private var request = 0
 
@@ -91,8 +93,9 @@ class AppTest {
             }
         }
 
+    // The default dispatcher sometimes draws a frame on the thread that has just read the dictionary.
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = createAndroidComposeRule<ComponentActivity>(StandardTestDispatcher())
 
     /** The previous test can still be opening it. */
     @Before
@@ -155,17 +158,31 @@ class AppTest {
     }
 
     /** Saves the app even before its next frame and through a parcel, which StateRestorationTester cannot. */
-    private fun restart() {
-        val parcel = Parcel.obtain()
+    private fun leave() =
         compose.runOnUiThread {
-            parcel.writeMap(state!!.performSave())
-            state = null
+            screen.lifecycle.currentState = Lifecycle.State.CREATED
+            saved.setDataPosition(0)
+            saved.writeMap(state!!.performSave())
         }
+
+    private fun comeBack() {
+        compose.runOnUiThread(::lookAtTheWatch)
         compose.waitForIdle()
-        parcel.setDataPosition(0)
-        val saved = parcel.readHashMap(javaClass.classLoader, String::class.java, List::class.java)
-        state = SaveableStateRegistry(saved) { true }
+    }
+
+    /** The system removed the app after the last [leave]. */
+    private fun restore() {
+        compose.runOnUiThread { state = null }
         compose.waitForIdle()
+        saved.setDataPosition(0)
+        val map = saved.readHashMap(javaClass.classLoader, String::class.java, List::class.java)
+        state = SaveableStateRegistry(map) { true }
+        comeBack()
+    }
+
+    private fun restart() {
+        leave()
+        restore()
     }
 
     private fun back() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
@@ -364,6 +381,30 @@ class AppTest {
         }
         waitFor("No entry for “qqqqq”")
         assertEquals(4, vibrations.size)
+    }
+
+    @Test
+    fun aFailureFoundBehindAnotherAppIsOnlyShown() {
+        compose.setContent { Watch() }
+        tap("English")
+        // The dictionary cannot answer while the test holds its lock.
+        synchronized(Words) {
+            say("qqqq")
+            leave()
+        }
+        waitFor("No entry for “qqqq”")
+        comeBack()
+        tap("Type")
+        synchronized(Words) {
+            confirm("qqqqq")
+            leave()
+        }
+        waitFor("No entry for “qqqqq”")
+        comeBack()
+        assertEquals(0, vibrations.size)
+        restore()
+        waitFor("No entry for “qqqqq”")
+        assertEquals(1, vibrations.size)
     }
 
     @Test
