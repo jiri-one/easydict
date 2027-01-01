@@ -13,6 +13,7 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -26,7 +27,7 @@ fun clockHeight() = with(LocalDensity.current) { MaterialTheme.typography.arcMed
 
 /** The always-on display must stay mostly black, so its letters are only outlined. */
 @Composable
-fun TextStyle.outlined() = copy(drawStyle = with(LocalDensity.current) { Stroke(0.85.dp.toPx()) })
+fun TextStyle.outlined(width: Dp) = copy(drawStyle = with(LocalDensity.current) { Stroke(width.toPx()) })
 
 /** Shrinks down to 12 dp instead of being cut off by the round screen. */
 @Composable

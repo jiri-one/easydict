@@ -20,15 +20,22 @@ import one.jiri.easydict.Answer
 @Composable
 fun AmbientScreen(answer: Answer) {
     val screen = LocalConfiguration.current.screenHeightDp.dp
+    // Thicker letters would light more than 15 % of the screen once the title takes two lines.
+    val outline = if (' ' in answer.title) 0.85.dp else 1.dp
     ScreenScaffold {
         Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
-            FitText(answer.title, MaterialTheme.typography.displaySmall.outlined(), Modifier.fillMaxWidth(0.76f), maxLines = 2)
+            FitText(
+                answer.title,
+                MaterialTheme.typography.displaySmall.outlined(outline),
+                Modifier.fillMaxWidth(0.76f),
+                maxLines = 2,
+            )
             Text(
                 answer.translations.joinToString(),
                 Modifier.fillMaxWidth(0.84f).heightIn(max = screen * 0.3f),
                 textAlign = TextAlign.Center,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelLarge.outlined(),
+                style = MaterialTheme.typography.labelLarge.outlined(outline),
             )
         }
     }
